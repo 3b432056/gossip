@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>班級機密檔案庫 // GOSSIP_NET</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Fonts: Noto Sans TC 與 JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cyberBg: '#F0F4F8',
+            cyberInk: '#121826',
+            cyberCyan: '#00B8D4',
+            cyberCyanBright: '#00F0FF',
+            cyberPink: '#FF2A85',
+            cyberPinkDark: '#E60067',
+            cyberYellow: '#FFD600',
+            cyberYellowDark: '#F5C400',
+            cyberPurple: '#7C3AED',
+          },
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* 淺色賽博朋克背景網格與微光漸層 */
+    body {
+      background-color: #F0F4F8;
+      color: #121826;
+      background-image:
+        linear-gradient(to right, rgba(18, 24, 38, 0.055) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(18, 24, 38, 0.055) 1px, transparent 1px),
+        radial-gradient(circle at 10% 10%, rgba(0, 240, 255, 0.14), transparent 36%),
+        radial-gradient(circle at 90% 15%, rgba(255, 42, 133, 0.12), transparent 35%),
+        radial-gradient(circle at 50% 95%, rgba(255, 214, 0, 0.12), transparent 40%);
+      background-size: 28px 28px, 28px 28px, 100% 100%, 100% 100%, 100% 100%;
+      background-attachment: fixed;
+    }
+
+    /* 賽博切角樣式 (Chamfered Corners) */
+    .cyber-clip {
+      clip-path: polygon(
+        0 0,
+        calc(100% - 14px) 0,
+        100% 14px,
+        100% 100%,
+        14px 100%,
+        0 calc(100% - 14px)
+      );
+    }
+
+    .cyber-clip-sm {
+      clip-path: polygon(
+        0 0,
+        calc(100% - 8px) 0,
+        100% 8px,
+        100% 100%,
+        8px 100%,
+        0 calc(100% - 8px)
+      );
+    }
+
+    /* 硬朗實色偏移陰影 */
+    .cyber-shadow {
+      box-shadow: 4px 4px 0px #121826;
+    }
+
+    .cyber-shadow-sm {
+      box-shadow: 2px 2px 0px #121826;
+    }
+
+    .cyber-shadow-cyan {
+      box-shadow: 4px 4px 0px #00B8D4;
+    }
+
+    .cyber-shadow-pink {
+      box-shadow: 4px 4px 0px #FF2A85;
+    }
+
+    .cyber-card {
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease;
+    }
+
+    .cyber-card:hover {
+      transform: translate(-3px, -3px);
+      box-shadow: 6px 6px 0px #00B8D4;
+    }
+
+    .cyber-card[data-gender="F"]:hover {
+      box-shadow: 6px 6px 0px #FF2A85;
+    }
+
+    /* 細微斜線警戒紋理 */
+    .hazard-stripe {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 214, 0, 0.22),
+        rgba(255, 214, 0, 0.22) 8px,
+        rgba(18, 24, 38, 0.04) 8px,
+        rgba(18, 24, 38, 0.04) 16px
+      );
+    }
+
+    /* 彈出視窗動畫 */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .animate-modal {
+      animation: fadeSlideUp 0.22s ease-out forwards;
+    }
+
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #E2E8F0;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #121826;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #00B8D4;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col selection:bg-cyberYellow selection:text-cyberInk">
+
+  <!-- 頂部狀態裝飾條 -->
+  <div class="w-full bg-cyberInk text-white text-[11px] font-mono tracking-wider py-1.5 px-4 flex flex-wrap items-center justify-between gap-2 border-b-2 border-cyberCyanBright">
+    <div class="flex items-center gap-3">
+      <span class="inline-flex items-center gap-1.5 text-cyberCyanBright font-bold">
+        <span class="w-2 h-2 rounded-full bg-cyberCyanBright animate-pulse"></span>
+        SYS.READY
+      </span>
+      <span class="text-slate-400 hidden sm:inline">// NODE: CLASS_ARCHIVE_TW</span>
+      <span class="text-cyberYellow font-semibold">ACCESS: PUBLIC_READ</span>
+    </div>
+    <div class="text-slate-300">
+      DATABASE_VER <span class="text-cyberPink font-bold">v1.0.50</span>
+    </div>
+  </div>
+
+  <!-- 主容器 -->
+  <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1">
+
+    <!-- Header 頂部標題區 -->
+    <header class="bg-white border-2 border-cyberInk cyber-shadow rounded-xl p-5 sm:p-6 mb-6 relative overflow-hidden">
+      <!-- 右上角裝飾霓虹色塊 -->
+      <div class="absolute top-0 right-0 w-32 h-2 bg-gradient-to-r from-cyberCyanBright via-cyberYellow to-cyberPink"></div>
+
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+        <!-- 標題與統計 -->
+        <div>
+          <div class="inline-flex items-center gap-2 bg-cyberYellow/90 border-2 border-cyberInk px-2.5 py-0.5 text-xs font-mono font-bold mb-2 rounded-md cyber-shadow-sm">
+            <span>STATUS: CLASSIFIED</span>
+            <span class="opacity-60">|</span>
+            <span>閨蜜專用吃瓜終端</span>
+          </div>
+          <h1 class="text-2xl sm:text-4xl font-black tracking-tight text-cyberInk flex flex-wrap items-baseline gap-2">
+            班級機密檔案庫
+            <span class="font-mono text-base sm:text-xl font-extrabold text-cyberCyan">// GOSSIP_NET</span>
+          </h1>
+          <p class="text-slate-600 text-sm sm:text-base mt-1.5">
+            忘記誰是誰？用代號、性別或身分組快速檢索，點擊卡片展開完整個人吃瓜檔案。
+          </p>
+        </div>
+
+        <!-- 右側操作：統計數據 & 帳號登入預留鈕 -->
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2 bg-slate-100 border-2 border-cyberInk px-3 py-2 rounded-lg font-mono text-xs sm:text-sm">
+            <div class="pr-2.5 border-r-2 border-slate-300">
+              <div class="text-[10px] text-slate-500">TOTAL_FILES</div>
+              <div id="totalCount" class="font-extrabold text-base text-cyberInk leading-tight">50</div>
+            </div>
+            <div class="pl-1">
+              <div class="text-[10px] text-slate-500">MATCHED</div>
+              <div id="filteredCount" class="font-extrabold text-base text-cyberPink leading-tight">0</div>
+            </div>
+          </div>
+
+          <button
+            id="loginBtn"
+            type="button"
+            class="inline-flex items-center gap-2 bg-cyberInk text-white hover:bg-cyberPink hover:text-white border-2 border-cyberInk px-4 py-2.5 rounded-lg font-bold text-sm transition-all cyber-shadow-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none cursor-pointer"
+          >
+            <span>🔐</span>
+            <span>帳號登入</span>
+            <span class="text-[10px] font-mono bg-cyberYellow text-cyberInk px-1.5 py-0.5 rounded font-extrabold">SOON</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 搜尋框 -->
+      <div class="mt-5 pt-5 border-t-2 border-dashed border-slate-200 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+        <div class="relative flex-1">
+          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-cyberCyan font-bold select-none">&gt;_</span>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="輸入同學代號名稱搜尋（例如：鍋巴、捲毛、xxn、漂亮...）"
+            class="w-full pl-10 pr-10 py-2.5 bg-slate-50 border-2 border-cyberInk rounded-lg text-sm sm:text-base font-medium placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-cyberCyan focus:ring-2 focus:ring-cyberCyan/30 transition"
+          />
+          <button
+            id="clearSearchBtn"
+            type="button"
+            title="清除搜尋"
+            class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded bg-slate-200 hover:bg-cyberPink hover:text-white text-slate-600 text-xs font-bold flex items-center justify-center transition"
+          >
+            ✕
+          </button>
+        </div>
+        <button
+          id="resetAllBtn"
+          type="button"
+          class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white hover:bg-cyberYellow border-2 border-cyberInk rounded-lg text-sm font-bold text-cyberInk cyber-shadow-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition cursor-pointer shrink-0"
+        >
+          <span>↺</span>
+          <span>重置篩選</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 篩選控制台 (Filter Console) -->
+    <section class="bg-white border-2 border-cyberInk cyber-shadow rounded-xl p-4 sm:p-5 mb-6">
+      <div class="flex flex-col gap-4">
+        <!-- 性別篩選 -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4">
+          <div class="font-mono text-xs font-extrabold tracking-wider text-slate-500 uppercase shrink-0 flex items-center gap-1.5">
+            <span class="w-2 h-2 bg-cyberCyan inline-block"></span>
+            GENDER // 性別
+          </div>
+          <div id="genderFilterGroup" class="flex flex-wrap gap-2">
+            <!-- JS 動態渲染性別按鈕 -->
+          </div>
+        </div>
+
+        <hr class="border-dashed border-slate-200" />
+
+        <!-- 身分組篩選（下拉式選單） -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4">
+          <div class="font-mono text-xs font-extrabold tracking-wider text-slate-500 uppercase shrink-0 flex items-center gap-1.5">
+            <span class="w-2 h-2 bg-cyberPink inline-block"></span>
+            IDENTITY // 身分組 (14 組)
+          </div>
+          <div class="flex-1 flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <select
+              id="identitySelect"
+              class="w-full sm:w-auto sm:min-w-[260px] px-3.5 py-2 bg-slate-50 border-2 border-cyberInk rounded-lg text-sm font-bold text-cyberInk cyber-shadow-sm focus:outline-none focus:bg-white focus:border-cyberCyan transition cursor-pointer"
+            >
+              <!-- JS 動態渲染下拉選項 -->
+            </select>
+            <span class="text-[11px] font-mono text-slate-400">可與性別、搜尋關鍵字連動篩選</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 列表區 -->
+    <main id="listView">
+      <!-- 預設未篩選時的檢索引導卡片（不直接列出全部 50 張） -->
+      <div id="idlePrompt" class="bg-white border-2 border-cyberInk cyber-shadow rounded-xl p-6 sm:p-8 text-center my-2">
+        <div class="inline-flex items-center gap-2 bg-cyan-50 border border-cyberCyan text-cyberInk font-mono text-xs font-bold px-3 py-1 rounded-md mb-3">
+          <span>STANDBY // FILTER_REQUIRED</span>
+        </div>
+        <h2 class="text-xl sm:text-2xl font-black text-cyberInk mb-2">選擇性別、身分組或輸入代號開始吃瓜</h2>
+        <p class="text-slate-600 text-sm max-w-xl mx-auto mb-5">
+          為避免首頁一次塞滿 50 張卡片，目前已收起完整清單。你可直接使用上方篩選器，或點選下方快速檢索、展開全部檔案。
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-2.5">
+          <button
+            type="button"
+            data-quick-identity="現充組"
+            class="quick-id-btn px-3.5 py-2 bg-fuchsia-100 hover:bg-fuchsia-200 text-fuchsia-950 border-2 border-cyberInk rounded-lg text-xs font-bold cyber-shadow-sm transition cursor-pointer"
+          >
+            #現充組
+          </button>
+          <button
+            type="button"
+            data-quick-identity="越南組"
+            class="quick-id-btn px-3.5 py-2 bg-lime-100 hover:bg-lime-200 text-lime-950 border-2 border-cyberInk rounded-lg text-xs font-bold cyber-shadow-sm transition cursor-pointer"
+          >
+            #越南組
+          </button>
+          <button
+            type="button"
+            data-quick-identity="公主組"
+            class="quick-id-btn px-3.5 py-2 bg-pink-100 hover:bg-pink-200 text-pink-950 border-2 border-cyberInk rounded-lg text-xs font-bold cyber-shadow-sm transition cursor-pointer"
+          >
+            #公主組
+          </button>
+          <button
+            id="showAllBtn"
+            type="button"
+            class="px-4 py-2 bg-cyberYellow hover:bg-cyberYellowDark text-cyberInk border-2 border-cyberInk rounded-lg text-xs font-black cyber-shadow-sm transition cursor-pointer"
+          >
+            顯示全部 50 筆
+          </button>
+        </div>
+      </div>
+
+      <!-- 卡片網格：手機 1~2 欄、平板 2~3 欄、桌面 4~5 欄 -->
+      <div id="cardsGrid" class="hidden grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+        <!-- JS 動態渲染同學卡片 -->
+      </div>
+
+      <!-- 無符合結果提示 -->
+      <div id="emptyState" class="hidden bg-white border-2 border-cyberInk cyber-shadow rounded-xl p-10 text-center my-6">
+        <div class="font-mono text-4xl font-black text-cyberPink mb-2">404 // NO_MATCH</div>
+        <p class="text-slate-600 font-medium mb-4">找不到符合目前篩選條件的同學檔案。</p>
+        <button
+          id="emptyResetBtn"
+          type="button"
+          class="bg-cyberCyan hover:bg-cyberCyanBright border-2 border-cyberInk text-cyberInk font-bold px-5 py-2.5 rounded-lg cyber-shadow-sm transition cursor-pointer"
+        >
+          重置篩選條件
+        </button>
+      </div>
+    </main>
+
+    <!-- 個人專屬檔案頁面 (Modal / View，支援 hash 分享) -->
+    <div id="profileOverlay" class="hidden fixed inset-0 z-50 bg-cyberInk/45 backdrop-blur-[3px] flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+      <div id="profileModal" class="w-full max-w-2xl bg-white border-2 border-cyberInk cyber-shadow rounded-2xl overflow-hidden my-auto animate-modal">
+        <!-- 頂部操作列 -->
+        <div class="bg-cyberInk text-white px-4 sm:px-6 py-3 flex items-center justify-between gap-3 border-b-2 border-cyberCyanBright">
+          <div class="flex items-center gap-2 font-mono text-xs sm:text-sm min-w-0">
+            <span class="text-cyberCyanBright font-bold shrink-0">FILE_ID:</span>
+            <span id="modalFileId" class="font-extrabold truncate">#001</span>
+            <span class="hidden sm:inline text-slate-400">|</span>
+            <span class="hidden sm:inline text-cyberYellow font-bold">CLASSIFIED_DOSSIER</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              id="copyLinkBtn"
+              type="button"
+              class="text-xs font-mono bg-slate-800 hover:bg-cyberCyan hover:text-cyberInk text-slate-100 border border-slate-600 px-2.5 py-1 rounded transition cursor-pointer"
+              title="複製此同學專屬連結"
+            >
+              🔗 複製連結
+            </button>
+            <button
+              id="closeProfileBtn"
+              type="button"
+              class="w-8 h-8 rounded bg-cyberPink hover:bg-pink-500 text-white font-black text-sm flex items-center justify-center border border-white/20 transition cursor-pointer"
+              aria-label="關閉檔案"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <!-- 內容區 -->
+        <div class="p-5 sm:p-7 space-y-5 max-h-[82vh] overflow-y-auto">
+          <!-- 基本檔案卡 -->
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b-2 border-dashed border-slate-200">
+            <div>
+              <div class="text-xs font-mono text-slate-500 mb-1">CODE_NAME // 個人代號</div>
+              <h2 id="modalTitle" class="text-3xl sm:text-4xl font-black text-cyberInk tracking-tight">--</h2>
+              <div class="mt-3 flex flex-wrap items-center gap-2">
+                <span id="modalGenderBadge" class="inline-flex items-center gap-1 px-3 py-1 rounded-md border-2 border-cyberInk font-mono text-xs font-extrabold cyber-shadow-sm">
+                  --
+                </span>
+                <span id="modalIdentityBadge" class="inline-flex items-center gap-1 px-3 py-1 rounded-md border-2 border-cyberInk font-bold text-xs cyber-shadow-sm">
+                  --
+                </span>
+              </div>
+            </div>
+            <div class="bg-slate-100 border-2 border-cyberInk rounded-xl px-4 py-3 text-left sm:text-right shrink-0">
+              <div class="font-mono text-[10px] text-slate-500 font-bold">ARCHIVE_INDEX</div>
+              <div id="modalIndexDisplay" class="font-mono text-2xl font-black text-cyberInk">#001</div>
+              <div class="font-mono text-[10px] text-cyberCyan font-bold mt-0.5">STATUS: ACTIVE</div>
+            </div>
+          </div>
+
+          <!-- 人物關係網（預留區塊） -->
+          <div class="rounded-xl border-2 border-dashed border-cyberCyan bg-cyan-50/45 p-4">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-2 font-bold text-sm text-cyberInk">
+                <span class="text-base">🕸️</span>
+                <span>人物關係網</span>
+              </div>
+              <span class="font-mono text-[10px] font-bold bg-white border border-cyberCyan text-cyberCyan px-2 py-0.5 rounded">
+                MODULE_PENDING
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              關係連線模組建置中。後續版本將支援新增同學與同學之間的關聯標籤（例如：死黨、前任、同夥、互相吐槽等），點一下即可跳轉吃瓜。
+            </p>
+          </div>
+
+          <!-- 事蹟 / 瓜條區 (Deeds) -->
+          <div class="rounded-xl border-2 border-cyberInk bg-white p-4 cyber-shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2 font-black text-base text-cyberInk">
+                <span>🍉</span>
+                <span>事蹟 / 瓜條紀錄</span>
+                <span class="font-mono text-[11px] font-semibold text-slate-400">(DEEDS)</span>
+              </div>
+              <span class="font-mono text-[10px] font-bold bg-cyberYellow border border-cyberInk px-2 py-0.5 rounded text-cyberInk">
+                PUBLIC
+              </span>
+            </div>
+            <div id="modalDeeds" class="bg-slate-50 border border-slate-200 rounded-lg p-4 text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-wrap">
+              暫無
+            </div>
+          </div>
+
+          <!-- 機密瓜條（需登入驗證 - 視覺預告） -->
+          <div class="rounded-xl border-2 border-cyberInk hazard-stripe p-4 relative overflow-hidden">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2 font-bold text-sm text-cyberInk">
+                  <span>🔒</span>
+                  <span>機密瓜條（需帳號驗證）</span>
+                </div>
+                <p class="text-xs text-slate-600 mt-1">
+                  此區內容需登入真實雲端帳號並通過閨蜜身分驗證後解鎖查看。
+                </p>
+              </div>
+              <button
+                type="button"
+                onclick="openLoginNotice()"
+                class="shrink-0 bg-cyberInk hover:bg-cyberPink text-white font-mono text-xs font-bold px-3.5 py-2 rounded-lg border-2 border-cyberInk transition cursor-pointer"
+              >
+                UNLOCK_SOON
+              </button>
+            </div>
+          </div>
+
+          <!-- 底部：上/下一位切換與返回列表 -->
+          <div class="pt-3 border-t-2 border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <button
+              id="prevProfileBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-cyberCyanBright border-2 border-cyberInk rounded-lg text-xs sm:text-sm font-bold text-cyberInk cyber-shadow-sm transition cursor-pointer"
+            >
+              <span>←</span>
+              <span>上一位</span>
+            </button>
+
+            <button
+              id="backToListBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-100 hover:bg-slate-200 border-2 border-cyberInk rounded-lg text-xs sm:text-sm font-bold text-cyberInk transition cursor-pointer"
+            >
+              返回列表
+            </button>
+
+            <button
+              id="nextProfileBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-cyberCyanBright border-2 border-cyberInk rounded-lg text-xs sm:text-sm font-bold text-cyberInk cyber-shadow-sm transition cursor-pointer"
+            >
+              <span>下一位</span>
+              <span>→</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 帳號登入預留提示視窗 (Coming Soon Modal) -->
+    <div id="loginModalOverlay" class="hidden fixed inset-0 z-[60] bg-cyberInk/50 backdrop-blur-[3px] flex items-center justify-center p-4">
+      <div class="w-full max-w-md bg-white border-2 border-cyberInk cyber-shadow-pink rounded-2xl overflow-hidden animate-modal">
+        <div class="bg-cyberInk text-white px-5 py-3 flex items-center justify-between border-b-2 border-cyberPink">
+          <span class="font-mono text-xs font-bold tracking-wider text-cyberPink">AUTH_SYSTEM // COMING_SOON</span>
+          <button
+            id="closeLoginModalBtn"
+            type="button"
+            class="w-7 h-7 rounded bg-slate-800 hover:bg-cyberPink text-white text-xs font-bold flex items-center justify-center transition cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="p-6 space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl bg-cyberYellow border-2 border-cyberInk flex items-center justify-center text-2xl shrink-0 cyber-shadow-sm">
+              🔐
+            </div>
+            <div>
+              <h3 class="text-lg font-black text-cyberInk">雲端帳號系統開發中</h3>
+              <p class="font-mono text-[11px] text-slate-500">STATUS: UI_PLACEHOLDER</p>
+            </div>
+          </div>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            目前這個版本先提供公開檔案瀏覽與篩選功能。後續將串接<strong>真實雲端資料庫帳號系統</strong>（非本機快取假帳號），讓你可以安心保存吃瓜紀錄，並為特定機密瓜條設定登入權限！
+          </p>
+          <button
+            id="confirmLoginModalBtn"
+            type="button"
+            class="w-full bg-cyberInk hover:bg-cyberCyan hover:text-cyberInk text-white font-bold py-2.5 rounded-lg border-2 border-cyberInk transition cursor-pointer"
+          >
+            了解，先繼續吃瓜！
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 複製成功提示 Toast -->
+    <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] bg-cyberInk text-cyberCyanBright border-2 border-cyberCyanBright px-4 py-2 rounded-lg font-mono text-xs font-bold cyber-shadow-sm">
+      LINK_COPIED // 已複製專屬連結
+    </div>
+
+  </div>
+
+  <!-- 頁尾 -->
+  <footer class="w-full border-t-2 border-cyberInk/10 bg-white/70 py-4 px-4 text-center text-xs font-mono text-slate-500 space-y-1">
+    <div>GOSSIP_NET // 班級機密檔案庫 · 淺色賽博朋克版 (共收錄 50 筆檔案，編號 001–054)</div>
+    <div class="text-[11px] text-slate-400">
+      VACANT_SLOTS // Excel 原始編號刻意保留 4 個缺號：#002、#025、#030、#041
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. 內建完整班級資料（嚴格依 八卦 - 複製.xlsx 編號，共 50 位同學）
+    // =========================================================================
+    const rawStudentsData = [
+      {"Index":1,"Title":"鍋巴","Gender":"M","Identity":"坑捲毛組","Deeds":"暫無"},
+      {"Index":3,"Title":"死裝","Gender":"M","Identity":"歡愉組","Deeds":"暫無"},
+      {"Index":4,"Title":"傻溜一號","Gender":"M","Identity":"街溜組","Deeds":"暫無"},
+      {"Index":5,"Title":"肌肉","Gender":"M","Identity":"坑捲毛組","Deeds":"暫無"},
+      {"Index":6,"Title":"R","Gender":"M","Identity":"鍵盤組","Deeds":"暫無"},
+      {"Index":7,"Title":"薩摩耶","Gender":"M","Identity":"坑捲毛組","Deeds":"暫無"},
+      {"Index":8,"Title":"拉黑","Gender":"F","Identity":"難評組","Deeds":"暫無"},
+      {"Index":9,"Title":"俊","Gender":"M","Identity":"邊緣組","Deeds":"暫無"},
+      {"Index":10,"Title":"cgz","Gender":"F","Identity":"公主組","Deeds":"暫無"},
+      {"Index":11,"Title":"美式","Gender":"F","Identity":"原民組","Deeds":"暫無"},
+      {"Index":12,"Title":"短髮","Gender":"F","Identity":"原民組","Deeds":"暫無"},
+      {"Index":13,"Title":"菇子","Gender":"F","Identity":"現充組","Deeds":"暫無"},
+      {"Index":14,"Title":"Y","Gender":"M","Identity":"糖兒組","Deeds":"暫無"},
+      {"Index":15,"Title":"浴巾","Gender":"F","Identity":"公主組","Deeds":"暫無"},
+      {"Index":16,"Title":"J","Gender":"M","Identity":"呆愣組","Deeds":"暫無"},
+      {"Index":17,"Title":"玻璃","Gender":"M","Identity":"歡愉組","Deeds":"暫無"},
+      {"Index":18,"Title":"伊芙","Gender":"F","Identity":"公主組","Deeds":"暫無"},
+      {"Index":19,"Title":"馬","Gender":"M","Identity":"糖兒組","Deeds":"暫無"},
+      {"Index":20,"Title":"好聽","Gender":"F","Identity":"凹凸組","Deeds":"暫無"},
+      {"Index":21,"Title":"xxn","Gender":"M","Identity":"現充組","Deeds":"暫無"},
+      {"Index":22,"Title":"xzy","Gender":"M","Identity":"現充組","Deeds":"暫無"},
+      {"Index":23,"Title":"土撥鼠","Gender":"M","Identity":"呆愣組","Deeds":"暫無"},
+      {"Index":24,"Title":"白襪","Gender":"M","Identity":"現充組","Deeds":"暫無"},
+      {"Index":26,"Title":"傻溜二號","Gender":"M","Identity":"街溜組","Deeds":"暫無"},
+      {"Index":27,"Title":"好","Gender":"M","Identity":"邊緣組","Deeds":"暫無"},
+      {"Index":28,"Title":"燻雞","Gender":"M","Identity":"現充組","Deeds":"暫無"},
+      {"Index":29,"Title":"遲到","Gender":"M","Identity":"現充組","Deeds":"暫無"},
+      {"Index":31,"Title":"煙","Gender":"M","Identity":"現充組","Deeds":"暫無"},
+      {"Index":32,"Title":"H","Gender":"M","Identity":"孤狼組","Deeds":"暫無"},
+      {"Index":33,"Title":"青筋","Gender":"M","Identity":"現充組","Deeds":"暫無"},
+      {"Index":34,"Title":"高怪","Gender":"M","Identity":"孤狼組","Deeds":"暫無"},
+      {"Index":35,"Title":"護士","Gender":"M","Identity":"鍵盤組","Deeds":"暫無"},
+      {"Index":36,"Title":"狐狸","Gender":"M","Identity":"呆愣組","Deeds":"暫無"},
+      {"Index":37,"Title":"福瑞","Gender":"M","Identity":"歡愉組","Deeds":"暫無"},
+      {"Index":38,"Title":"三石","Gender":"M","Identity":"歡愉組","Deeds":"暫無"},
+      {"Index":39,"Title":"捲毛","Gender":"M","Identity":"坑捲毛組","Deeds":"暫無"},
+      {"Index":40,"Title":"髮夾","Gender":"F","Identity":"現充組","Deeds":"暫無"},
+      {"Index":42,"Title":"零","Gender":"F","Identity":"凹凸組","Deeds":"暫無"},
+      {"Index":43,"Title":"吉吉","Gender":"F","Identity":"公主組","Deeds":"暫無"},
+      {"Index":44,"Title":"日文","Gender":"F","Identity":"現充組","Deeds":"暫無"},
+      {"Index":45,"Title":"憨","Gender":"M","Identity":"孤狼組","Deeds":"暫無"},
+      {"Index":46,"Title":"雪","Gender":"F","Identity":"凹凸組","Deeds":"暫無"},
+      {"Index":47,"Title":"L","Gender":"M","Identity":"鍵盤組","Deeds":"暫無"},
+      {"Index":48,"Title":"多餘","Gender":"F","Identity":"難評組","Deeds":"暫無"},
+      {"Index":49,"Title":"漂亮","Gender":"F","Identity":"越南組","Deeds":"暫無"},
+      {"Index":50,"Title":"普通","Gender":"F","Identity":"越南組","Deeds":"暫無"},
+      {"Index":51,"Title":"豬仔","Gender":"M","Identity":"越南組","Deeds":"暫無"},
+      {"Index":52,"Title":"金毛","Gender":"M","Identity":"越南組","Deeds":"暫無"},
+      {"Index":53,"Title":"蛇","Gender":"F","Identity":"越南組","Deeds":"暫無"},
+      {"Index":54,"Title":"葉子","Gender":"F","Identity":"鍵盤組","Deeds":"暫無"}
+    ];
+
+    // 使用 Excel 原始 Index 格式化檔案編號（#001, #003 ... 保留 #002, #025, #030, #041 缺號）
+    const students = rawStudentsData.map(item => ({
+      ...item,
+      id: item.Index,
+      fileId: `#${String(item.Index).padStart(3, '0')}`,
+      genderLabel: item.Gender === 'M' ? '男' : '女',
+      identityTag: `#${item.Identity}`
+    }));
+
+    // 身分組專屬亮色賽博標籤配色
+    const identityStyles = {
+      '坑捲毛組': 'bg-amber-100 text-amber-900 border-amber-500',
+      '歡愉組':   'bg-yellow-100 text-yellow-900 border-yellow-500',
+      '街溜組':   'bg-orange-100 text-orange-900 border-orange-500',
+      '鍵盤組':   'bg-cyan-100 text-cyan-900 border-cyan-500',
+      '難評組':   'bg-rose-100 text-rose-900 border-rose-500',
+      '邊緣組':   'bg-slate-200 text-slate-800 border-slate-500',
+      '公主組':   'bg-pink-100 text-pink-900 border-pink-500',
+      '原民組':   'bg-emerald-100 text-emerald-900 border-emerald-500',
+      '現充組':   'bg-fuchsia-100 text-fuchsia-900 border-fuchsia-500',
+      '糖兒組':   'bg-purple-100 text-purple-900 border-purple-500',
+      '呆愣組':   'bg-sky-100 text-sky-900 border-sky-500',
+      '凹凸組':   'bg-violet-100 text-violet-900 border-violet-500',
+      '孤狼組':   'bg-indigo-100 text-indigo-900 border-indigo-500',
+      '越南組':   'bg-lime-100 text-lime-900 border-lime-600'
+    };
+
+    // 取得所有不重複的身分組（依出現順序共 14 組）
+    const uniqueIdentities = [...new Set(students.map(s => s.Identity))];
+
+    // 應用程式狀態（預設不展開全部 50 張卡片）
+    const state = {
+      gender: 'ALL',         // 'ALL' | 'M' | 'F'
+      identity: 'ALL',       // 'ALL' | 身分組名稱
+      search: '',            // 搜尋關鍵字
+      showAll: false,        // 是否主動展開全部 50 筆
+      currentProfileId: null // 目前開啟的個人檔案 ID
+    };
+
+    // DOM 元素參考
+    const genderFilterGroup = document.getElementById('genderFilterGroup');
+    const identitySelect = document.getElementById('identitySelect');
+    const idlePrompt = document.getElementById('idlePrompt');
+    const cardsGrid = document.getElementById('cardsGrid');
+    const emptyState = document.getElementById('emptyState');
+    const totalCountEl = document.getElementById('totalCount');
+    const filteredCountEl = document.getElementById('filteredCount');
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const resetAllBtn = document.getElementById('resetAllBtn');
+    const emptyResetBtn = document.getElementById('emptyResetBtn');
+    const showAllBtn = document.getElementById('showAllBtn');
+
+    // Profile Modal DOM
+    const profileOverlay = document.getElementById('profileOverlay');
+    const modalFileId = document.getElementById('modalFileId');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalGenderBadge = document.getElementById('modalGenderBadge');
+    const modalIdentityBadge = document.getElementById('modalIdentityBadge');
+    const modalIndexDisplay = document.getElementById('modalIndexDisplay');
+    const modalDeeds = document.getElementById('modalDeeds');
+    const closeProfileBtn = document.getElementById('closeProfileBtn');
+    const backToListBtn = document.getElementById('backToListBtn');
+    const prevProfileBtn = document.getElementById('prevProfileBtn');
+    const nextProfileBtn = document.getElementById('nextProfileBtn');
+    const copyLinkBtn = document.getElementById('copyLinkBtn');
+
+    // Login Notice Modal DOM
+    const loginBtn = document.getElementById('loginBtn');
+    const loginModalOverlay = document.getElementById('loginModalOverlay');
+    const closeLoginModalBtn = document.getElementById('closeLoginModalBtn');
+    const confirmLoginModalBtn = document.getElementById('confirmLoginModalBtn');
+    const toast = document.getElementById('toast');
+
+    // =========================================================================
+    // 2. 篩選計算函式
+    // =========================================================================
+    function hasActiveFilter() {
+      return state.gender !== 'ALL' || state.identity !== 'ALL' || state.search.trim() !== '' || state.showAll;
+    }
+
+    function getFilteredStudents() {
+      const q = state.search.trim().toLowerCase();
+      return students.filter(s => {
+        const matchGender = state.gender === 'ALL' || s.Gender === state.gender;
+        const matchIdentity = state.identity === 'ALL' || s.Identity === state.identity;
+        const matchSearch = !q ||
+          s.Title.toLowerCase().includes(q) ||
+          s.Identity.toLowerCase().includes(q) ||
+          s.fileId.toLowerCase().includes(q);
+        return matchGender && matchIdentity && matchSearch;
+      });
+    }
+
+    function countByIdentity(identityName) {
+      const q = state.search.trim().toLowerCase();
+      return students.filter(s => {
+        const matchGender = state.gender === 'ALL' || s.Gender === state.gender;
+        const matchSearch = !q ||
+          s.Title.toLowerCase().includes(q) ||
+          s.Identity.toLowerCase().includes(q) ||
+          s.fileId.toLowerCase().includes(q);
+        const matchIdentity = identityName === 'ALL' || s.Identity === identityName;
+        return matchGender && matchSearch && matchIdentity;
+      }).length;
+    }
+
+    // =========================================================================
+    // 3. 渲染篩選控制項（性別按鈕 + 身分組下拉式選單）
+    // =========================================================================
+    function renderGenderButtons() {
+      const options = [
+        { value: 'ALL', label: '全部', activeClass: 'bg-cyberInk text-white cyber-shadow-sm' },
+        { value: 'M',   label: '男',   activeClass: 'bg-cyberCyan text-cyberInk cyber-shadow-sm' },
+        { value: 'F',   label: '女',   activeClass: 'bg-cyberPink text-white cyber-shadow-sm' }
+      ];
+
+      genderFilterGroup.innerHTML = options.map(opt => {
+        const isActive = state.gender === opt.value;
+        const count = students.filter(s => opt.value === 'ALL' || s.Gender === opt.value).length;
+        return `
+          <button
+            type="button"
+            data-gender-val="${opt.value}"
+            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border-2 border-cyberInk text-xs sm:text-sm font-bold transition cursor-pointer ${
+              isActive ? opt.activeClass : 'bg-white text-cyberInk hover:bg-slate-100'
+            }"
+          >
+            <span>${opt.label}</span>
+            <span class="font-mono text-[11px] px-1.5 py-0.5 rounded ${
+              isActive ? 'bg-white/25 text-current' : 'bg-slate-100 text-slate-600'
+            }">${count}</span>
+          </button>
+        `;
+      }).join('');
+
+      genderFilterGroup.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.gender = btn.dataset.genderVal;
+          renderAll();
+        });
+      });
+    }
+
+    function renderIdentitySelect() {
+      const allCount = countByIdentity('ALL');
+      const optionsHtml = [
+        `<option value="ALL" ${state.identity === 'ALL' ? 'selected' : ''}>全部身分組 (${allCount})</option>`,
+        ...uniqueIdentities.map(idName => {
+          const count = countByIdentity(idName);
+          const selected = state.identity === idName ? 'selected' : '';
+          return `<option value="${idName}" ${selected}>#${idName} (${count})</option>`;
+        })
+      ].join('');
+
+      identitySelect.innerHTML = optionsHtml;
+    }
+
+    // =========================================================================
+    // 4. 渲染同學卡片網格（預設不列出全部 50 張）
+    // =========================================================================
+    function renderCards() {
+      totalCountEl.textContent = students.length;
+
+      if (!hasActiveFilter()) {
+        filteredCountEl.textContent = '0';
+        idlePrompt.classList.remove('hidden');
+        cardsGrid.classList.add('hidden');
+        cardsGrid.innerHTML = '';
+        emptyState.classList.add('hidden');
+        return;
+      }
+
+      idlePrompt.classList.add('hidden');
+      const list = getFilteredStudents();
+      filteredCountEl.textContent = list.length;
+
+      if (list.length === 0) {
+        cardsGrid.classList.add('hidden');
+        cardsGrid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      cardsGrid.classList.remove('hidden');
+      cardsGrid.innerHTML = list.map(s => {
+        const isMale = s.Gender === 'M';
+        const genderBadgeClass = isMale
+          ? 'bg-cyan-100 text-cyan-900 border-cyberCyan'
+          : 'bg-pink-100 text-pink-900 border-cyberPink';
+        const accentBarClass = isMale ? 'bg-cyberCyan' : 'bg-cyberPink';
+        const idTagClass = identityStyles[s.Identity] || 'bg-slate-100 text-slate-800 border-slate-400';
+
+        return `
+          <article
+            data-id="${s.id}"
+            data-gender="${s.Gender}"
+            class="cyber-card group bg-white border-2 border-cyberInk cyber-shadow rounded-xl overflow-hidden cursor-pointer flex flex-col justify-between"
+          >
+            <!-- 頂部性別色條 -->
+            <div class="h-1.5 w-full ${accentBarClass}"></div>
+
+            <div class="p-4 flex-1 flex flex-col">
+              <!-- 檔案編號與性別徽章 -->
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="font-mono text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                  ${s.fileId}
+                </span>
+                <span class="font-bold text-[11px] px-2.5 py-0.5 rounded border ${genderBadgeClass}">
+                  ${s.genderLabel}
+                </span>
+              </div>
+
+              <!-- 代號名稱 -->
+              <h3 class="text-xl font-black text-cyberInk tracking-tight mb-2.5 group-hover:text-cyberCyan transition-colors truncate" title="${s.Title}">
+                ${s.Title}
+              </h3>
+
+              <!-- 身分組標籤（#xx組） -->
+              <div class="mb-4">
+                <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-md border ${idTagClass}">
+                  ${s.identityTag}
+                </span>
+              </div>
+
+              <!-- 底部瓜條預覽 -->
+              <div class="mt-auto pt-3 border-t border-dashed border-slate-200 flex items-center justify-between text-[11px]">
+                <span class="font-mono text-slate-400 truncate max-w-[70%]">
+                  瓜條：${s.Deeds}
+                </span>
+                <span class="font-mono font-bold text-cyberInk group-hover:translate-x-0.5 transition-transform">
+                  OPEN →
+                </span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      cardsGrid.querySelectorAll('article[data-id]').forEach(card => {
+        card.addEventListener('click', () => {
+          openProfile(Number(card.dataset.id));
+        });
+      });
+    }
+
+    function renderAll() {
+      renderGenderButtons();
+      renderIdentitySelect();
+      renderCards();
+    }
+
+    // =========================================================================
+    // 5. 個人專屬檔案 Modal 與 URL Hash 支援
+    // =========================================================================
+    function openProfile(studentId, updateHash = true) {
+      const student = students.find(s => s.id === studentId);
+      if (!student) return;
+
+      state.currentProfileId = studentId;
+      modalFileId.textContent = student.fileId;
+      modalIndexDisplay.textContent = student.fileId;
+      modalTitle.textContent = student.Title;
+      modalDeeds.textContent = student.Deeds || '暫無';
+
+      // 設定性別徽章樣式（直接顯示 男 / 女）
+      if (student.Gender === 'M') {
+        modalGenderBadge.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-md border-2 border-cyberInk text-xs font-black cyber-shadow-sm bg-cyberCyan text-cyberInk';
+        modalGenderBadge.textContent = '男';
+      } else {
+        modalGenderBadge.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-md border-2 border-cyberInk text-xs font-black cyber-shadow-sm bg-cyberPink text-white';
+        modalGenderBadge.textContent = '女';
+      }
+
+      // 設定身分組標籤（#xx組）
+      const idClass = identityStyles[student.Identity] || 'bg-slate-100 text-slate-800 border-slate-400';
+      modalIdentityBadge.className = `inline-flex items-center gap-1 px-3 py-1 rounded-md border-2 border-cyberInk font-bold text-xs cyber-shadow-sm ${idClass}`;
+      modalIdentityBadge.textContent = student.identityTag;
+
+      profileOverlay.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+
+      if (updateHash) {
+        history.replaceState(null, '', `#profile-${encodeURIComponent(student.Title)}`);
+      }
+    }
+
+    function closeProfile(clearHash = true) {
+      profileOverlay.classList.add('hidden');
+      document.body.style.overflow = '';
+      state.currentProfileId = null;
+      if (clearHash && window.location.hash.startsWith('#profile-')) {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+    }
+
+    function navigateProfile(direction) {
+      if (state.currentProfileId === null) return;
+      const pool = getFilteredStudents();
+      const list = pool.length > 0 ? pool : students;
+      const currentIdx = list.findIndex(s => s.id === state.currentProfileId);
+      const safeIdx = currentIdx === -1 ? 0 : currentIdx;
+      const nextIdx = (safeIdx + direction + list.length) % list.length;
+      openProfile(list[nextIdx].id);
+    }
+
+    function handleHashOpen() {
+      const hash = window.location.hash;
+      if (hash && hash.startsWith('#profile-')) {
+        const targetName = decodeURIComponent(hash.replace('#profile-', ''));
+        const found = students.find(s => s.Title === targetName);
+        if (found) {
+          openProfile(found.id, false);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 6. 帳號登入預告視窗 & Toast
+    // =========================================================================
+    function openLoginNotice() {
+      loginModalOverlay.classList.remove('hidden');
+    }
+
+    function closeLoginNotice() {
+      loginModalOverlay.classList.add('hidden');
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2200);
+    }
+
+    function copyCurrentProfileLink() {
+      const url = window.location.href;
+      const tempInput = document.createElement('input');
+      tempInput.value = url;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast('LINK_COPIED // 已複製專屬連結，快貼給閨蜜！');
+      } catch (err) {
+        showToast('COPY_FAILED // 請手動複製網址列連結');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    function resetAllFilters() {
+      state.gender = 'ALL';
+      state.identity = 'ALL';
+      state.search = '';
+      state.showAll = false;
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      renderAll();
+    }
+
+    // =========================================================================
+    // 7. 事件監聽綁定
+    // =========================================================================
+    identitySelect.addEventListener('change', (e) => {
+      state.identity = e.target.value;
+      renderAll();
+    });
+
+    document.querySelectorAll('.quick-id-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.identity = btn.dataset.quickIdentity;
+        renderAll();
+      });
+    });
+
+    showAllBtn.addEventListener('click', () => {
+      state.showAll = true;
+      renderAll();
+    });
+
+    searchInput.addEventListener('input', (e) => {
+      state.search = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', !state.search);
+      renderAll();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      state.search = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      searchInput.focus();
+      renderAll();
+    });
+
+    resetAllBtn.addEventListener('click', resetAllFilters);
+    emptyResetBtn.addEventListener('click', resetAllFilters);
+
+    closeProfileBtn.addEventListener('click', () => closeProfile(true));
+    backToListBtn.addEventListener('click', () => closeProfile(true));
+    prevProfileBtn.addEventListener('click', () => navigateProfile(-1));
+    nextProfileBtn.addEventListener('click', () => navigateProfile(1));
+    copyLinkBtn.addEventListener('click', copyCurrentProfileLink);
+
+    profileOverlay.addEventListener('click', (e) => {
+      if (e.target === profileOverlay) closeProfile(true);
+    });
+
+    loginBtn.addEventListener('click', openLoginNotice);
+    closeLoginModalBtn.addEventListener('click', closeLoginNotice);
+    confirmLoginModalBtn.addEventListener('click', closeLoginNotice);
+    loginModalOverlay.addEventListener('click', (e) => {
+      if (e.target === loginModalOverlay) closeLoginNotice();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!loginModalOverlay.classList.contains('hidden')) {
+        if (e.key === 'Escape') closeLoginNotice();
+        return;
+      }
+      if (!profileOverlay.classList.contains('hidden')) {
+        if (e.key === 'Escape') closeProfile(true);
+        if (e.key === 'ArrowLeft') navigateProfile(-1);
+        if (e.key === 'ArrowRight') navigateProfile(1);
+      }
+    });
+
+    window.addEventListener('hashchange', handleHashOpen);
+
+    // 初始化渲染
+    renderAll();
+    handleHashOpen();
+  </script>
+</body>
+</html>
