@@ -93,6 +93,11 @@ th{background:var(--cyan)}
 @media(max-width:600px){.fl{grid-template-columns:1fr}}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--lime);padding:10px 18px;border:2px solid var(--lime);z-index:99;display:none;max-width:90vw}
 .hide{display:none!important}
+.dl{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.dl input{width:auto;flex:1 1 110px}
+.dl span{font-weight:800}
+.dsec{margin-top:6px;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.date{font-family:ui-monospace,Consolas,monospace;font-weight:800;font-size:12px;background:var(--lime);border:2px solid var(--line);padding:0 6px}
 </style>
 </head>
 <body>
@@ -124,6 +129,18 @@ th{background:var(--cyan)}
         <label>身分組</label>
         <select id="idsel"></select>
       </div>
+      <div class="field">
+        <label>瓜條日期</label>
+        <select id="dsel">
+          <option value="">不限日期</option>
+          <option value="7">近 7 天</option>
+          <option value="30">近 30 天</option>
+          <option value="days">自訂最近幾天…</option>
+          <option value="range">自訂日期區間…</option>
+        </select>
+        <div id="dcDays" class="hide"><div class="dl"><span>最近</span><input type="number" id="dN" min="1" max="3650" value="14"><span>天</span></div></div>
+        <div id="dcRange" class="hide"><div class="dl"><input type="date" id="dFrom"><span>～</span><input type="date" id="dTo"></div></div>
+      </div>
     </div>
     <div class="showall">
       <button class="btn pk" id="showAll">顯示全部 50 筆</button>
@@ -133,6 +150,8 @@ th{background:var(--cyan)}
   </section>
 
   <div class="stat"><span id="count"></span></div>
+  <section class="dsec" id="deedList"></section>
+  <div class="stat" id="charTitle" style="margin-top:18px"></div>
   <section class="grid" id="grid"></section>
   <div id="emptyHome" class="empty">輸入關鍵字、選擇性別／身分組，或按「顯示全部 50 筆」開始吃瓜 🍉</div>
   <p class="missing">缺號：#002、#025、#030、#041（原始資料中不存在）</p>
@@ -154,6 +173,7 @@ th{background:var(--cyan)}
   <div id="tab-deed">
     <div class="field"><label>內容</label><textarea id="dText" rows="4" placeholder="寫下瓜條…"></textarea></div>
     <div class="fl" style="margin-top:10px">
+      <div class="field"><label>事件日期</label><input type="date" id="dDate"></div>
       <div class="field"><label>可見度</label>
         <select id="dVis"><option value="public">公開（public）</option><option value="member">會員限定（member）</option></select></div>
       <div class="field"><label>新增參與同學</label>
@@ -211,14 +231,34 @@ const $ = id => document.getElementById(id);
 function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",2800)}
 
 /* ---------- 狀態 ---------- */
-const S = { gender:"", ident:"", q:"", showAll:false, user:null, role:null, deeds:[], cur:null, order:[] };
+const S = { dm:"", dn:14, from:"", to:"", gender:"", ident:"", q:"", showAll:false, user:null, role:null, deeds:[], cur:null, order:[] };
 const isMember = () => S.role==="member" || S.role==="admin";
 const isAdmin = () => S.role==="admin";
+
+/* ---------- 日期 ---------- */
+const ymd = dt => dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0");
+const today = () => ymd(new Date());
+const daysAgo = n => { const d=new Date(); d.setDate(d.getDate()-n); return ymd(d) };
+const deedDate = d => d.eventDate || (d.createdAt?.seconds ? ymd(new Date(d.createdAt.seconds*1000)) : "");
+function dateRange(){
+  if(S.dm==="7"||S.dm==="30") return [daysAgo(+S.dm-1), today()];
+  if(S.dm==="days"){ const n=Math.max(1,parseInt(S.dn)||0); return S.dn? [daysAgo(n-1), today()] : null }
+  if(S.dm==="range"){ return (S.from||S.to)? [S.from||"0000-00-00", S.to||"9999-99-99"] : null }
+  return null;
+}
+const dateActive = () => !!dateRange();
+function deedsInRange(){
+  const r=dateRange(); if(!r) return [];
+  return S.deeds.filter(d=>{const x=deedDate(d); return x && x>=r[0] && x<=r[1]});
+}
 
 /* ---------- 篩選 ---------- */
 function filtered(){
   const q = S.q.trim().toLowerCase();
+  let ids=null;
+  if(dateActive()){ ids=new Set(); deedsInRange().forEach(d=>(d.involved||[]).forEach(x=>ids.add(x.charId))) }
   return CHARS.filter(c=>{
+    if(ids && !ids.has(c.i)) return false;
     if(S.gender && c.g!==S.gender) return false;
     if(S.ident && c.id!==S.ident) return false;
     if(q){
@@ -237,11 +277,13 @@ function buildSelect(){
 }
 function render(){
   buildSelect();
-  const active = S.showAll || S.gender || S.ident || S.q.trim();
+  const active = S.showAll || S.gender || S.ident || S.q.trim() || dateActive();
   const list = active ? filtered() : [];
   S.order = list.map(c=>c.i);
   $("emptyHome").classList.toggle("hide", !!active);
-  $("count").textContent = active ? `找到 ${list.length} 筆` : "";
+  $("count").textContent = active ? `找到 ${list.length} 位同學` : "";
+  renderDeedList(list);
+  $("charTitle").textContent = dateActive() && list.length ? "相關同學" : "";
   $("grid").innerHTML = list.length ? list.map(c=>`
     <article class="card" data-i="${c.i}">
       <div class="no">#${pad(c.i)}</div>
@@ -249,13 +291,35 @@ function render(){
       <div class="badges"><span class="b ${c.g}">${c.g}</span><span class="b grp">#${esc(c.id)}</span></div>
     </article>`).join("") : (active ? `<div class="empty" style="grid-column:1/-1">沒有符合的結果</div>` : "");
 }
+function renderDeedList(list){
+  const box=$("deedList");
+  if(!dateActive()){box.innerHTML="";return}
+  const ok=new Set(list.map(c=>c.i));
+  const ds=deedsInRange().filter(d=>(d.involved||[]).some(x=>ok.has(x.charId))).sort((a,b)=>deedDate(b).localeCompare(deedDate(a)));
+  const r=dateRange();
+  box.innerHTML = `<div style="grid-column:1/-1" class="stat">🍉 ${r[0]==="0000-00-00"?"":r[0]} ～ ${r[1]==="9999-99-99"?"":r[1]}　共 ${ds.length} 條瓜${isMember()?"":"（僅公開）"}</div>` +
+    ds.map(d=>`<div class="deed"><div class="meta"><span class="date">${esc(deedDate(d))}</span>
+      <span class="vis ${d.visibility}">${d.visibility==="member"?"會員限定":"公開"}</span></div>
+      <p>${esc(d.text)}</p>
+      <div style="margin-top:6px">${(d.involved||[]).map(x=>`<span class="chip" data-go="${x.charId}">${esc(byI(x.charId)?.t||x.charId)}・${esc(x.role)}</span>`).join("")}</div></div>`).join("");
+}
+$("deedList").addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)openProfile(+g.dataset.go)});
+function syncDateUI(){
+  $("dcDays").classList.toggle("hide",S.dm!=="days");
+  $("dcRange").classList.toggle("hide",S.dm!=="range");
+}
+$("dsel").addEventListener("change",e=>{S.dm=e.target.value;S.showAll=false;syncDateUI();render()});
+$("dN").addEventListener("input",e=>{S.dn=e.target.value;render()});
+$("dFrom").addEventListener("change",e=>{S.from=e.target.value;render()});
+$("dTo").addEventListener("change",e=>{S.to=e.target.value;render()});
 $("q").addEventListener("input",e=>{S.q=e.target.value;S.showAll=false;render()});
 $("gseg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.gender=b.dataset.g;S.showAll=false;
   [...$("gseg").children].forEach(x=>x.classList.toggle("on",x===b));render()});
 $("idsel").addEventListener("change",e=>{S.ident=e.target.value;S.showAll=false;render()});
-$("showAll").onclick=()=>{S.showAll=true;S.q="";S.gender="";S.ident="";$("q").value="";
+function clearDate(){S.dm="";S.from="";S.to="";$("dsel").value="";$("dFrom").value="";$("dTo").value="";syncDateUI()}
+$("showAll").onclick=()=>{clearDate();S.showAll=true;S.q="";S.gender="";S.ident="";$("q").value="";
   [...$("gseg").children].forEach((x,i)=>x.classList.toggle("on",i===0));render()};
-$("reset").onclick=()=>{S.showAll=false;S.q="";S.gender="";S.ident="";$("q").value="";
+$("reset").onclick=()=>{clearDate();S.showAll=false;S.q="";S.gender="";S.ident="";$("q").value="";
   [...$("gseg").children].forEach((x,i)=>x.classList.toggle("on",i===0));render()};
 $("grid").addEventListener("click",e=>{const c=e.target.closest(".card");if(c)openProfile(+c.dataset.i)});
 
@@ -273,6 +337,7 @@ async function loadDeeds(){
     S.deeds=out;
   }catch(e){console.error(e);S.deeds=[];toast("讀取瓜條失敗："+e.code)}
   if(S.cur!=null) renderProfile();
+  render();
 }
 async function pullChars(silent){
   try{
@@ -300,7 +365,7 @@ function stepProfile(dir){
 }
 function renderProfile(){
   const c=byI(S.cur); if(!c) return;
-  const mine = S.deeds.filter(d=>(d.involved||[]).some(x=>x.charId===c.i));
+  const mine = S.deeds.filter(d=>(d.involved||[]).some(x=>x.charId===c.i)).sort((a,b)=>deedDate(b).localeCompare(deedDate(a)));
   const rel = new Map();
   mine.forEach(d=>(d.involved||[]).forEach(x=>{if(x.charId!==c.i) rel.set(x.charId,(rel.get(x.charId)||0)+1)}));
   $("pf").innerHTML = `
@@ -311,6 +376,7 @@ function renderProfile(){
     <div class="sec"><h4>瓜條（${mine.length}）</h4>
       ${mine.map(d=>{const me=(d.involved||[]).find(x=>x.charId===c.i);return `
         <div class="deed"><div class="meta">
+          <span class="date">${esc(deedDate(d)||"未註明日期")}</span>
           <span class="vis ${d.visibility}">${d.visibility==="member"?"會員限定":"公開"}</span>
           ${me?`<span class="b">${esc(me.role)}</span>`:""}
           ${(d.involved||[]).filter(x=>x.charId!==c.i).map(x=>`<span class="b">${esc(byI(x.charId)?.t||x.charId)}・${esc(x.role)}</span>`).join("")}
@@ -318,7 +384,7 @@ function renderProfile(){
       ${isMember()?"":`<div class="lock">🔒 登入白名單帳號可解鎖會員限定瓜條</div>`}
     </div>
     <div class="sec"><h4>人物關係網</h4>
-      <div class="rel">${rel.size?`同事件出現過：<br>${[...rel].map(([k,n])=>`<span class="chip" data-go="${k}">${esc(byI(k)?.t||k)} ×${n}</span>`).join("")}<br><br>`:""}🕸 關係連線圖（預留區塊，之後可擴充）</div>
+      <div class="rel">${rel.size?`同事件出現過：<br>${[...rel].map(([k,n])=>`<span class="chip" data-go="${k}">${esc(byI(k)?.t||k)} ×${n}</span>`).join("")}<br><br>`:""}🕸 關係連線圖（敬請期待）</div>
     </div>
     <div class="nav"><button class="btn" data-a="prev">← 上一位</button><button class="btn" data-a="next">下一位 →</button></div>`;
 }
@@ -359,7 +425,7 @@ onAuthStateChanged(auth,async u=>{
 
 /* ---------- 後台 ---------- */
 let inv=[];
-const openAd=()=>{$("adMask").classList.add("on");fillPick();renderInv()};
+const openAd=()=>{$("adMask").classList.add("on");if(!$("dDate").value)$("dDate").value=today();fillPick();renderInv()};
 $("adminBtn").onclick=openAd;
 $("adClose").onclick=()=>$("adMask").classList.remove("on");
 $("adMask").addEventListener("click",e=>{if(e.target.id==="adMask")$("adMask").classList.remove("on")});
@@ -380,7 +446,7 @@ $("dInv").addEventListener("click",e=>{const r=e.target.dataset.rm;if(r!=null){i
 $("dSave").onclick=async()=>{
   const text=$("dText").value.trim(); if(!text)return toast("請輸入內容"); if(!inv.length)return toast("請至少加入一位同學");
   try{
-    await addDoc(collection(db,"deeds"),{text,visibility:$("dVis").value,involved:inv,involvedIds:inv.map(x=>x.charId),createdAt:serverTimestamp(),createdBy:S.user.email.toLowerCase()});
+    await addDoc(collection(db,"deeds"),{text,eventDate:$("dDate").value||today(),visibility:$("dVis").value,involved:inv,involvedIds:inv.map(x=>x.charId),createdAt:serverTimestamp(),createdBy:S.user.email.toLowerCase()});
     $("dText").value="";inv=[];renderInv();toast("已發布");await loadDeeds();
   }catch(e){toast("失敗："+e.code)}
 };
@@ -392,6 +458,7 @@ async function renderDeedAdmin(){
   const box=$("deedAdmin");box.innerHTML="載入中…";
   try{const all=await loadAllDeedsAdmin();
     box.innerHTML=all.map(d=>`<div class="deed"><div class="meta">
+      <input type="date" data-dt="${d.id}" value="${esc(deedDate(d))}" style="width:auto;padding:2px 6px">
       <span class="vis ${d.visibility}">${d.visibility}</span>
       ${(d.involved||[]).map(x=>`<span class="b">${esc(byI(x.charId)?.t||x.charId)}・${esc(x.role)}</span>`).join("")}</div>
       <p>${esc(d.text)}</p>
@@ -400,6 +467,10 @@ async function renderDeedAdmin(){
         <button class="btn sm pk" data-del="${d.id}">刪除</button></div></div>`).join("")||"尚無瓜條";
   }catch(e){box.textContent="讀取失敗："+e.code}
 }
+$("deedAdmin").addEventListener("change",async e=>{
+  const id=e.target.dataset.dt; if(!id)return;
+  try{await setDoc(doc(db,"deeds",id),{eventDate:e.target.value},{merge:true});toast("日期已更新");await loadDeeds()}catch(err){toast("失敗："+err.code)}
+});
 $("deedAdmin").addEventListener("click",async e=>{
   const t=e.target.dataset;
   try{
