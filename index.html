@@ -117,8 +117,8 @@ th{background:var(--cyan)}
   <section class="panel">
     <div class="row">
       <div class="field" style="flex:2 1 280px">
-        <label>搜尋（代號 / 編號如 #001 / 身分組）</label>
-        <input type="text" id="q" placeholder="例：鍋巴、#001、現充組" autocomplete="off">
+        <label>搜尋（代號 / 編號如 #001 / 身分組 / 瓜條標題或內容）</label>
+        <input type="text" id="q" placeholder="例：鍋巴、#001、現充組、瓜條關鍵字" autocomplete="off">
       </div>
       <div class="field">
         <label>性別</label>
@@ -257,6 +257,9 @@ function deedsInRange(){
 /* ---------- 篩選 ---------- */
 function filtered(){
   const q = S.q.trim().toLowerCase();
+  let dq=null;
+  if(q){ dq=new Set(); S.deeds.forEach(d=>{
+      if(((d.title||"")+" "+(d.text||"")).toLowerCase().includes(q.replace(/^＃/,"#"))) (d.involved||[]).forEach(x=>dq.add(x.charId)) }) }
   let ids=null;
   if(dateActive()){ ids=new Set(); deedsInRange().forEach(d=>(d.involved||[]).forEach(x=>ids.add(x.charId))) }
   return CHARS.filter(c=>{
@@ -264,8 +267,9 @@ function filtered(){
     if(S.gender && c.g!==S.gender) return false;
     if(S.ident && c.id!==S.ident) return false;
     if(q){
+      const qq=q.replace(/^＃/,"#");
       const hay = (c.t+" "+c.id+" #"+pad(c.i)+" "+pad(c.i)+" "+c.i).toLowerCase();
-      if(!hay.includes(q.replace(/^＃/,"#"))) return false;
+      if(!hay.includes(qq) && !(dq && dq.has(c.i))) return false;
     }
     return true;
   });
