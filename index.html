@@ -73,6 +73,7 @@ input:focus,select:focus,textarea:focus{box-shadow:3px 3px 0 var(--cyan)}
 .sec h4{margin:0 0 8px;font-size:13px;letter-spacing:.12em;background:var(--ink);color:var(--lime);display:inline-block;padding:2px 10px}
 .deed{border:2px solid var(--line);padding:10px 12px;margin-bottom:10px;background:#fbfffc}
 .deed .meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;font-size:12px}
+.deed h5{margin:0 0 6px;font-size:17px;word-break:break-word}
 .deed p{margin:0;white-space:pre-wrap;word-break:break-word}
 .vis{border:2px solid var(--line);padding:0 6px;font-weight:800;font-size:12px}
 .vis.public{background:var(--lime)} .vis.member{background:var(--pink);color:#fff}
@@ -171,7 +172,8 @@ th{background:var(--cyan)}
     <button class="btn sm" data-t="data">同學資料</button>
   </div>
   <div id="tab-deed">
-    <div class="field"><label>內容</label><textarea id="dText" rows="4" placeholder="寫下瓜條…"></textarea></div>
+    <div class="field" style="margin-bottom:10px"><label>標題</label><input type="text" id="dTitle" maxlength="60" placeholder="一句話概括這條瓜"></div>
+    <div class="field"><label>詳細內容</label><textarea id="dText" rows="4" placeholder="寫下瓜條…"></textarea></div>
     <div class="fl" style="margin-top:10px">
       <div class="field"><label>事件日期</label><input type="date" id="dDate"></div>
       <div class="field"><label>可見度</label>
@@ -300,7 +302,7 @@ function renderDeedList(list){
   box.innerHTML = `<div style="grid-column:1/-1" class="stat">🍉 ${r[0]==="0000-00-00"?"":r[0]} ～ ${r[1]==="9999-99-99"?"":r[1]}　共 ${ds.length} 條瓜${isMember()?"":"（僅公開）"}</div>` +
     ds.map(d=>`<div class="deed"><div class="meta"><span class="date">${esc(deedDate(d))}</span>
       <span class="vis ${d.visibility}">${d.visibility==="member"?"會員限定":"公開"}</span></div>
-      <p>${esc(d.text)}</p>
+      ${d.title?`<h5>${esc(d.title)}</h5>`:""}<p>${esc(d.text)}</p>
       <div style="margin-top:6px">${(d.involved||[]).map(x=>`<span class="chip" data-go="${x.charId}">${esc(byI(x.charId)?.t||x.charId)}・${esc(x.role)}</span>`).join("")}</div></div>`).join("");
 }
 $("deedList").addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)openProfile(+g.dataset.go)});
@@ -380,7 +382,7 @@ function renderProfile(){
           <span class="vis ${d.visibility}">${d.visibility==="member"?"會員限定":"公開"}</span>
           ${me?`<span class="b">${esc(me.role)}</span>`:""}
           ${(d.involved||[]).filter(x=>x.charId!==c.i).map(x=>`<span class="b">${esc(byI(x.charId)?.t||x.charId)}・${esc(x.role)}</span>`).join("")}
-        </div><p>${esc(d.text)}</p></div>`}).join("") || `<div class="hint">目前沒有可顯示的公開瓜條</div>`}
+        </div>${d.title?`<h5>${esc(d.title)}</h5>`:""}<p>${esc(d.text)}</p></div>`}).join("") || `<div class="hint">目前沒有可顯示的公開瓜條</div>`}
       ${isMember()?"":`<div class="lock">🔒 登入白名單帳號可解鎖會員限定瓜條</div>`}
     </div>
     <div class="sec"><h4>人物關係網</h4>
@@ -444,14 +446,19 @@ $("dAdd").onclick=()=>{const id=+$("dPick").value;if(!inv.some(x=>x.charId===id)
 $("dInv").addEventListener("change",e=>{if(e.target.dataset.k!=null)inv[+e.target.dataset.k].role=e.target.value});
 $("dInv").addEventListener("click",e=>{const r=e.target.dataset.rm;if(r!=null){inv.splice(+r,1);renderInv()}});
 $("dSave").onclick=async()=>{
+  const title=$("dTitle").value.trim(); if(!title)return toast("請輸入標題");
   const text=$("dText").value.trim(); if(!text)return toast("請輸入內容"); if(!inv.length)return toast("請至少加入一位同學");
   try{
-    await addDoc(collection(db,"deeds"),{text,eventDate:$("dDate").value||today(),visibility:$("dVis").value,involved:inv,involvedIds:inv.map(x=>x.charId),createdAt:serverTimestamp(),createdBy:S.user.email.toLowerCase()});
-    $("dText").value="";inv=[];renderInv();toast("已發布");await loadDeeds();
+    await addDoc(collection(db,"deeds"),{title,text,eventDate:$("dDate").value||today(),visibility:$("dVis").value,involved:inv,involvedIds:inv.map(x=>x.charId),createdAt:serverTimestamp(),createdBy:S.user.email.toLowerCase()});
+    $("dTitle").value="";$("dText").value="";inv=[];renderInv();toast("已發布");await loadDeeds();
   }catch(e){toast("失敗："+e.code)}
 };
 async function loadAllDeedsAdmin(){
-  const s=await getDocs(collection(db,"deeds")); const o=[];s.forEach(d=>o.push({id:d.id,...d.data()}));
+  const o=[];
+  for(const v of ["public","member"]){
+    const s=await getDocs(query(collection(db,"deeds"),where("visibility","==",v)));
+    s.forEach(d=>o.push({id:d.id,...d.data()}));
+  }
   o.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));return o;
 }
 async function renderDeedAdmin(){
@@ -461,7 +468,7 @@ async function renderDeedAdmin(){
       <input type="date" data-dt="${d.id}" value="${esc(deedDate(d))}" style="width:auto;padding:2px 6px">
       <span class="vis ${d.visibility}">${d.visibility}</span>
       ${(d.involved||[]).map(x=>`<span class="b">${esc(byI(x.charId)?.t||x.charId)}・${esc(x.role)}</span>`).join("")}</div>
-      <p>${esc(d.text)}</p>
+      ${d.title?`<h5>${esc(d.title)}</h5>`:""}<p>${esc(d.text)}</p>
       <div style="margin-top:8px;display:flex;gap:6px">
         <button class="btn sm" data-tg="${d.id}" data-v="${d.visibility}">切換為${d.visibility==="public"?"會員限定":"公開"}</button>
         <button class="btn sm pk" data-del="${d.id}">刪除</button></div></div>`).join("")||"尚無瓜條";
