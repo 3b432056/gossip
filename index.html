@@ -6,15 +6,15 @@
 <title>班級八卦檔案庫 · GOSSIP NET</title>
 <style>
 :root{
-  --bg:#f3f6fb; --ink:#0b1020; --cyan:#00e5ff; --pink:#ff2d95; --lime:#d6ff00; --paper:#ffffff; --mute:#5b6477;
-  --line:#0b1020; --sh:5px 5px 0 var(--ink);
+  --bg:#f6fff8; --ink:#2a3a33; --cyan:#a4c3b2; --pink:#6b9080; --lime:#cce3de; --paper:#ffffff; --mute:#5b6477;
+  --line:#2a3a33; --sh:5px 5px 0 var(--ink);
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{
   margin:0; color:var(--ink); font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
   background-color:var(--bg);
-  background-image:linear-gradient(rgba(11,16,32,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(11,16,32,.06) 1px,transparent 1px);
+  background-image:linear-gradient(rgba(42,58,51,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(42,58,51,.06) 1px,transparent 1px);
   background-size:28px 28px; min-height:100vh;
 }
 button,input,select,textarea{font:inherit;color:inherit}
@@ -62,7 +62,7 @@ input:focus,select:focus,textarea:focus{box-shadow:3px 3px 0 var(--cyan)}
 .empty{padding:40px;text-align:center;border:2px dashed var(--line);background:rgba(255,255,255,.7)}
 .missing{margin-top:22px;font-size:13px;color:var(--mute)}
 /* modal */
-.mask{position:fixed;inset:0;background:rgba(11,16,32,.55);display:none;align-items:center;justify-content:center;padding:12px;z-index:50}
+.mask{position:fixed;inset:0;background:rgba(42,58,51,.45);display:none;align-items:center;justify-content:center;padding:12px;z-index:50}
 .mask.on{display:flex}
 .modal{background:var(--paper);border:3px solid var(--line);box-shadow:8px 8px 0 var(--pink);width:min(760px,100%);max-height:94vh;overflow:auto;padding:20px;position:relative}
 .modal.wide{width:min(980px,100%)}
@@ -71,13 +71,13 @@ input:focus,select:focus,textarea:focus{box-shadow:3px 3px 0 var(--cyan)}
 .pf-head h2{margin:0;font-size:clamp(26px,5vw,38px)}
 .sec{margin-top:18px}
 .sec h4{margin:0 0 8px;font-size:13px;letter-spacing:.12em;background:var(--ink);color:var(--lime);display:inline-block;padding:2px 10px}
-.deed{border:2px solid var(--line);padding:10px 12px;margin-bottom:10px;background:#fbfdff}
+.deed{border:2px solid var(--line);padding:10px 12px;margin-bottom:10px;background:#fbfffc}
 .deed .meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;font-size:12px}
 .deed p{margin:0;white-space:pre-wrap;word-break:break-word}
 .vis{border:2px solid var(--line);padding:0 6px;font-weight:800;font-size:12px}
 .vis.public{background:var(--lime)} .vis.member{background:var(--pink);color:#fff}
-.lock{border:2px dashed var(--pink);padding:10px;font-size:14px;color:var(--pink);font-weight:700}
-.rel{border:2px dashed var(--line);padding:14px;color:var(--mute);background:repeating-linear-gradient(45deg,#fff,#fff 8px,#f0f4fa 8px,#f0f4fa 16px)}
+.lock{border:2px dashed var(--pink);padding:10px;font-size:14px;color:#4f7062;font-weight:700}
+.rel{border:2px dashed var(--line);padding:14px;color:var(--mute);background:repeating-linear-gradient(45deg,#fff,#fff 8px,#eaf4f4 8px,#eaf4f4 16px)}
 .chip{display:inline-block;border:2px solid var(--line);background:#fff;padding:2px 8px;margin:2px 4px 2px 0;font-weight:700;font-size:13px;cursor:pointer}
 .nav{display:flex;justify-content:space-between;gap:10px;margin-top:20px}
 /* admin */
