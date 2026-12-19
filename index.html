@@ -1,1033 +1,442 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>班級機密檔案庫 // GOSSIP_NET</title>
-  <!-- 載入 Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- 載入 Google Fonts: Noto Sans TC 與 JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            cyberBg: '#F0F4F8',
-            cyberInk: '#121826',
-            cyberCyan: '#00B8D4',
-            cyberCyanBright: '#00F0FF',
-            cyberPink: '#FF2A85',
-            cyberPinkDark: '#E60067',
-            cyberYellow: '#FFD600',
-            cyberYellowDark: '#F5C400',
-            cyberPurple: '#7C3AED',
-          },
-          fontFamily: {
-            sans: ['"Noto Sans TC"', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'monospace'],
-          },
-        },
-      },
-    };
-  </script>
-
-  <style>
-    body {
-      background-color: #F0F4F8;
-      color: #121826;
-      background-image:
-        linear-gradient(to right, rgba(18, 24, 38, 0.055) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(18, 24, 38, 0.055) 1px, transparent 1px),
-        radial-gradient(circle at 10% 10%, rgba(0, 240, 255, 0.14), transparent 36%),
-        radial-gradient(circle at 90% 15%, rgba(255, 42, 133, 0.12), transparent 35%),
-        radial-gradient(circle at 50% 95%, rgba(255, 214, 0, 0.12), transparent 40%);
-      background-size: 28px 28px, 28px 28px, 100% 100%, 100% 100%, 100% 100%;
-      background-attachment: fixed;
-    }
-
-    .cyber-shadow { box-shadow: 4px 4px 0px #121826; }
-    .cyber-shadow-sm { box-shadow: 2px 2px 0px #121826; }
-    .cyber-shadow-cyan { box-shadow: 4px 4px 0px #00B8D4; }
-    .cyber-shadow-pink { box-shadow: 4px 4px 0px #FF2A85; }
-
-    .cyber-card {
-      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease;
-    }
-    .cyber-card:hover {
-      transform: translate(-3px, -3px);
-      box-shadow: 6px 6px 0px #00B8D4;
-    }
-    .cyber-card[data-gender="F"]:hover {
-      box-shadow: 6px 6px 0px #FF2A85;
-    }
-
-    .hazard-stripe {
-      background-image: repeating-linear-gradient(
-        -45deg,
-        rgba(255, 214, 0, 0.22),
-        rgba(255, 214, 0, 0.22) 8px,
-        rgba(18, 24, 38, 0.04) 8px,
-        rgba(18, 24, 38, 0.04) 16px
-      );
-    }
-
-    @keyframes fadeSlideUp {
-      from { opacity: 0; transform: translateY(14px) scale(0.98); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    .animate-modal { animation: fadeSlideUp 0.22s ease-out forwards; }
-
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: #E2E8F0; }
-    ::-webkit-scrollbar-thumb { background: #121826; }
-    ::-webkit-scrollbar-thumb:hover { background: #00B8D4; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>班級八卦檔案庫 · GOSSIP NET</title>
+<style>
+:root{
+  --bg:#f3f6fb; --ink:#0b1020; --cyan:#00e5ff; --pink:#ff2d95; --lime:#d6ff00; --paper:#ffffff; --mute:#5b6477;
+  --line:#0b1020; --sh:5px 5px 0 var(--ink);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; color:var(--ink); font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  background-color:var(--bg);
+  background-image:linear-gradient(rgba(11,16,32,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(11,16,32,.06) 1px,transparent 1px);
+  background-size:28px 28px; min-height:100vh;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+/* top bar */
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.logo{font-weight:900;font-size:clamp(22px,4vw,34px);letter-spacing:.04em;background:var(--lime);border:3px solid var(--line);box-shadow:var(--sh);padding:6px 14px;transform:skew(-4deg)}
+.logo small{display:block;font-size:11px;letter-spacing:.3em;color:var(--pink);font-weight:800}
+.auth{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+.btn{cursor:pointer;background:var(--paper);border:2px solid var(--line);box-shadow:3px 3px 0 var(--ink);padding:8px 14px;font-weight:700;transition:.08s}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn.cy{background:var(--cyan)} .btn.pk{background:var(--pink);color:#fff} .btn.li{background:var(--lime)}
+.btn.sm{padding:4px 10px;font-size:13px}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.role{border:2px solid var(--line);padding:2px 8px;font-size:12px;font-weight:800;background:var(--lime)}
+.role.m{background:var(--cyan)} .role.g{background:#e3e7ef}
+/* panel */
+.panel{background:var(--paper);border:3px solid var(--line);box-shadow:var(--sh);padding:18px;position:relative}
+.panel::before{content:"SEARCH // 檢索";position:absolute;top:-13px;left:14px;background:var(--cyan);border:2px solid var(--line);padding:0 8px;font-size:12px;font-weight:900;letter-spacing:.1em}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin-top:6px}
+.field{flex:1 1 220px;min-width:0}
+.field label{display:block;font-size:12px;font-weight:800;margin-bottom:5px;color:var(--mute);letter-spacing:.08em}
+input[type=text],input[type=email],select,textarea{width:100%;border:2px solid var(--line);background:#fff;padding:10px 12px;border-radius:0;outline:none}
+input:focus,select:focus,textarea:focus{box-shadow:3px 3px 0 var(--cyan)}
+.seg{display:flex}
+.seg button{flex:1;cursor:pointer;border:2px solid var(--line);background:#fff;padding:10px 14px;font-weight:800;margin-left:-2px}
+.seg button:first-child{margin-left:0}
+.seg button.on{background:var(--pink);color:#fff}
+.seg button[data-g="男"].on{background:var(--cyan);color:var(--ink)}
+.showall{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.hint{font-size:13px;color:var(--mute)}
+.stat{margin:22px 0 10px;font-weight:800;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+/* grid */
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+@media(max-width:520px){.grid{grid-template-columns:repeat(2,1fr);gap:10px}}
+.card{cursor:pointer;background:var(--paper);border:2px solid var(--line);box-shadow:4px 4px 0 var(--cyan);padding:12px;position:relative;transition:.1s;min-height:118px}
+.card:nth-child(3n){box-shadow:4px 4px 0 var(--pink)} .card:nth-child(3n+1){box-shadow:4px 4px 0 var(--lime)}
+.card:hover{transform:translate(-2px,-2px)}
+.card .no{font-family:ui-monospace,Consolas,monospace;font-size:12px;font-weight:800;color:var(--mute)}
+.card h3{margin:6px 0 10px;font-size:20px;word-break:break-all}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.b{border:2px solid var(--line);padding:1px 7px;font-size:12px;font-weight:800;background:#fff}
+.b.男{background:var(--cyan)} .b.女{background:var(--pink);color:#fff} .b.grp{background:var(--lime)}
+.empty{padding:40px;text-align:center;border:2px dashed var(--line);background:rgba(255,255,255,.7)}
+.missing{margin-top:22px;font-size:13px;color:var(--mute)}
+/* modal */
+.mask{position:fixed;inset:0;background:rgba(11,16,32,.55);display:none;align-items:center;justify-content:center;padding:12px;z-index:50}
+.mask.on{display:flex}
+.modal{background:var(--paper);border:3px solid var(--line);box-shadow:8px 8px 0 var(--pink);width:min(760px,100%);max-height:94vh;overflow:auto;padding:20px;position:relative}
+.modal.wide{width:min(980px,100%)}
+.x{position:absolute;right:10px;top:10px}
+.pf-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:6px 0 14px}
+.pf-head h2{margin:0;font-size:clamp(26px,5vw,38px)}
+.sec{margin-top:18px}
+.sec h4{margin:0 0 8px;font-size:13px;letter-spacing:.12em;background:var(--ink);color:var(--lime);display:inline-block;padding:2px 10px}
+.deed{border:2px solid var(--line);padding:10px 12px;margin-bottom:10px;background:#fbfdff}
+.deed .meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;font-size:12px}
+.deed p{margin:0;white-space:pre-wrap;word-break:break-word}
+.vis{border:2px solid var(--line);padding:0 6px;font-weight:800;font-size:12px}
+.vis.public{background:var(--lime)} .vis.member{background:var(--pink);color:#fff}
+.lock{border:2px dashed var(--pink);padding:10px;font-size:14px;color:var(--pink);font-weight:700}
+.rel{border:2px dashed var(--line);padding:14px;color:var(--mute);background:repeating-linear-gradient(45deg,#fff,#fff 8px,#f0f4fa 8px,#f0f4fa 16px)}
+.chip{display:inline-block;border:2px solid var(--line);background:#fff;padding:2px 8px;margin:2px 4px 2px 0;font-weight:700;font-size:13px;cursor:pointer}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:20px}
+/* admin */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.tabs .btn.on{background:var(--lime)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border:2px solid var(--line);padding:6px 8px;text-align:left}
+th{background:var(--cyan)}
+.inv{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.inv .it{border:2px solid var(--line);padding:4px 6px;display:flex;gap:6px;align-items:center;background:#fff}
+.inv select{width:auto;padding:2px 4px}
+.fl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:600px){.fl{grid-template-columns:1fr}}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--lime);padding:10px 18px;border:2px solid var(--lime);z-index:99;display:none;max-width:90vw}
+.hide{display:none!important}
+</style>
 </head>
-<body class="font-sans antialiased min-h-screen flex flex-col selection:bg-cyberYellow selection:text-cyberInk">
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo"><small>CLASS // GOSSIP NET</small>班級八卦檔案庫</div>
+    <div class="auth">
+      <span id="who" class="hint">未登入（僅可看公開內容）</span>
+      <span id="roleTag" class="role g hide"></span>
+      <button class="btn li hide" id="adminBtn">⚙ 後台</button>
+      <button class="btn cy" id="loginBtn">Google 登入</button>
+      <button class="btn hide" id="logoutBtn">登出</button>
+    </div>
+  </header>
 
-  <!-- 頂部狀態裝飾條 -->
-  <div class="w-full bg-cyberInk text-white text-[11px] font-mono tracking-wider py-1.5 px-4 flex flex-wrap items-center justify-between gap-2 border-b-2 border-cyberCyanBright">
-    <div class="flex items-center gap-3">
-      <span class="inline-flex items-center gap-1.5 text-cyberCyanBright font-bold">
-        <span class="w-2 h-2 rounded-full bg-cyberCyanBright animate-pulse"></span>
-        SYS.READY
-      </span>
-      <span class="text-slate-400 hidden sm:inline">// NODE: CLASS_ARCHIVE_TW</span>
-      <span id="accessStatusBadge" class="text-cyberYellow font-semibold">ACCESS: PUBLIC_READ</span>
+  <section class="panel">
+    <div class="row">
+      <div class="field" style="flex:2 1 280px">
+        <label>搜尋（代號 / 編號如 #001 / 身分組）</label>
+        <input type="text" id="q" placeholder="例：鍋巴、#001、現充組" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>性別</label>
+        <div class="seg" id="gseg">
+          <button data-g="" class="on">全部</button><button data-g="男">男</button><button data-g="女">女</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>身分組</label>
+        <select id="idsel"></select>
+      </div>
     </div>
-    <div class="text-slate-300">
-      DATABASE_VER <span class="text-cyberPink font-bold">v1.1.0-AUTH</span>
+    <div class="showall">
+      <button class="btn pk" id="showAll">顯示全部 50 筆</button>
+      <button class="btn" id="reset">清除條件</button>
+      <span class="hint" id="cloudHint"></span>
     </div>
+  </section>
+
+  <div class="stat"><span id="count"></span></div>
+  <section class="grid" id="grid"></section>
+  <div id="emptyHome" class="empty">輸入關鍵字、選擇性別／身分組，或按「顯示全部 50 筆」開始吃瓜 🍉</div>
+  <p class="missing">缺號：#002、#025、#030、#041（原始資料中不存在）</p>
+</div>
+
+<!-- Profile modal -->
+<div class="mask" id="pfMask"><div class="modal" id="pf"></div></div>
+
+<!-- Admin modal -->
+<div class="mask" id="adMask"><div class="modal wide">
+  <button class="btn sm x" id="adClose">✕</button>
+  <h2 style="margin:0">後台管理</h2>
+  <div class="tabs" id="adTabs">
+    <button class="btn sm on" data-t="deed">新增瓜條</button>
+    <button class="btn sm" data-t="deedList">瓜條管理</button>
+    <button class="btn sm" data-t="wl">白名單</button>
+    <button class="btn sm" data-t="data">同學資料</button>
   </div>
-
-  <!-- 主容器 -->
-  <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1">
-
-    <!-- Header 頂部標題區 -->
-    <header class="bg-white border-2 border-cyberInk cyber-shadow rounded-xl p-5 sm:p-6 mb-6 relative overflow-hidden">
-      <div class="absolute top-0 right-0 w-32 h-2 bg-gradient-to-r from-cyberCyanBright via-cyberYellow to-cyberPink"></div>
-
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-        <div>
-          <div class="inline-flex items-center gap-2 bg-cyberYellow/90 border-2 border-cyberInk px-2.5 py-0.5 text-xs font-mono font-bold mb-2 rounded-md cyber-shadow-sm">
-            <span>STATUS: CLASSIFIED</span>
-            <span class="opacity-60">|</span>
-            <span>閨蜜專用吃瓜終端</span>
-          </div>
-          <h1 class="text-2xl sm:text-4xl font-black tracking-tight text-cyberInk flex flex-wrap items-baseline gap-2">
-            班級機密檔案庫
-            <span class="font-mono text-base sm:text-xl font-extrabold text-cyberCyan">// GOSSIP_NET</span>
-          </h1>
-          <p class="text-slate-600 text-sm sm:text-base mt-1.5">
-            忘記誰是誰？用代號、性別或身分組快速檢索，點擊卡片展開完整個人吃瓜檔案。
-          </p>
-        </div>
-
-        <!-- 右側操作：統計數據 & 帳號登入/登出區 -->
-        <div class="flex flex-wrap items-center gap-3">
-          <div class="flex items-center gap-2 bg-slate-100 border-2 border-cyberInk px-3 py-2 rounded-lg font-mono text-xs sm:text-sm">
-            <div class="pr-2.5 border-r-2 border-slate-300">
-              <div class="text-[10px] text-slate-500">TOTAL_FILES</div>
-              <div id="totalCount" class="font-extrabold text-base text-cyberInk leading-tight">50</div>
-            </div>
-            <div class="pl-1">
-              <div class="text-[10px] text-slate-500">MATCHED</div>
-              <div id="filteredCount" class="font-extrabold text-base text-cyberPink leading-tight">0</div>
-            </div>
-          </div>
-
-          <!-- 未登入時顯示 -->
-          <button
-            id="loginBtn"
-            type="button"
-            class="inline-flex items-center gap-2 bg-cyberInk text-white hover:bg-cyberPink hover:text-white border-2 border-cyberInk px-4 py-2.5 rounded-lg font-bold text-sm transition-all cyber-shadow-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none cursor-pointer"
-          >
-            <span>🔐</span>
-            <span>帳號登入</span>
-          </button>
-
-          <!-- 已登入時顯示 -->
-          <div id="userInfoBar" class="hidden items-center gap-2 bg-cyan-50 border-2 border-cyberInk px-3 py-2 rounded-lg cyber-shadow-sm">
-            <div class="text-xs">
-              <div class="font-mono text-[10px] text-cyberCyan font-bold">VERIFIED_USER</div>
-              <div id="userEmailDisplay" class="font-bold text-cyberInk max-w-[160px] truncate">--</div>
-            </div>
-            <button
-              id="logoutBtn"
-              type="button"
-              class="ml-1 bg-white hover:bg-cyberPink hover:text-white text-cyberInk border border-cyberInk px-2.5 py-1 rounded text-xs font-bold transition cursor-pointer"
-            >
-              登出
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 搜尋框 -->
-      <div class="mt-5 pt-5 border-t-2 border-dashed border-slate-200 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-        <div class="relative flex-1">
-          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-cyberCyan font-bold select-none">&gt;_</span>
-          <input
-            id="searchInput"
-            type="text"
-            placeholder="輸入同學代號名稱搜尋（例如：鍋巴、捲毛、xxn、漂亮...）"
-            class="w-full pl-10 pr-10 py-2.5 bg-slate-50 border-2 border-cyberInk rounded-lg text-sm sm:text-base font-medium placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-cyberCyan focus:ring-2 focus:ring-cyberCyan/30 transition"
-          />
-          <button
-            id="clearSearchBtn"
-            type="button"
-            title="清除搜尋"
-            class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded bg-slate-200 hover:bg-cyberPink hover:text-white text-slate-600 text-xs font-bold flex items-center justify-center transition"
-          >
-            ✕
-          </button>
-        </div>
-        <button
-          id="resetAllBtn"
-          type="button"
-          class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white hover:bg-cyberYellow border-2 border-cyberInk rounded-lg text-sm font-bold text-cyberInk cyber-shadow-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition cursor-pointer shrink-0"
-        >
-          <span>↺</span>
-          <span>重置篩選</span>
-        </button>
-      </div>
-    </header>
-
-    <!-- 篩選控制台 (Filter Console) -->
-    <section class="bg-white border-2 border-cyberInk cyber-shadow rounded-xl p-4 sm:p-5 mb-6">
-      <div class="flex flex-col gap-4">
-        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4">
-          <div class="font-mono text-xs font-extrabold tracking-wider text-slate-500 uppercase shrink-0 flex items-center gap-1.5">
-            <span class="w-2 h-2 bg-cyberCyan inline-block"></span>
-            GENDER // 性別
-          </div>
-          <div id="genderFilterGroup" class="flex flex-wrap gap-2"></div>
-        </div>
-
-        <hr class="border-dashed border-slate-200" />
-
-        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4">
-          <div class="font-mono text-xs font-extrabold tracking-wider text-slate-500 uppercase shrink-0 flex items-center gap-1.5">
-            <span class="w-2 h-2 bg-cyberPink inline-block"></span>
-            IDENTITY // 身分組 (14 組)
-          </div>
-          <div class="flex-1 flex flex-col sm:flex-row sm:items-center gap-2.5">
-            <select
-              id="identitySelect"
-              class="w-full sm:w-auto sm:min-w-[260px] px-3.5 py-2 bg-slate-50 border-2 border-cyberInk rounded-lg text-sm font-bold text-cyberInk cyber-shadow-sm focus:outline-none focus:bg-white focus:border-cyberCyan transition cursor-pointer"
-            ></select>
-            <span class="text-[11px] font-mono text-slate-400">可與性別、搜尋關鍵字連動篩選</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 列表區 -->
-    <main id="listView">
-      <div id="idlePrompt" class="bg-white border-2 border-cyberInk cyber-shadow rounded-xl p-6 sm:p-8 text-center my-2">
-        <div class="inline-flex items-center gap-2 bg-cyan-50 border border-cyberCyan text-cyberInk font-mono text-xs font-bold px-3 py-1 rounded-md mb-3">
-          <span>STANDBY // FILTER_REQUIRED</span>
-        </div>
-        <h2 class="text-xl sm:text-2xl font-black text-cyberInk mb-2">選擇性別、身分組或輸入代號開始吃瓜</h2>
-        <p class="text-slate-600 text-sm max-w-xl mx-auto mb-5">
-          為避免首頁一次塞滿 50 張卡片，目前已收起完整清單。你可直接使用上方篩選器，或點選下方快速檢索、展開全部檔案。
-        </p>
-        <div class="flex flex-wrap items-center justify-center gap-2.5">
-          <button type="button" data-quick-identity="現充組" class="quick-id-btn px-3.5 py-2 bg-fuchsia-100 hover:bg-fuchsia-200 text-fuchsia-950 border-2 border-cyberInk rounded-lg text-xs font-bold cyber-shadow-sm transition cursor-pointer">#現充組</button>
-          <button type="button" data-quick-identity="越南組" class="quick-id-btn px-3.5 py-2 bg-lime-100 hover:bg-lime-200 text-lime-950 border-2 border-cyberInk rounded-lg text-xs font-bold cyber-shadow-sm transition cursor-pointer">#越南組</button>
-          <button type="button" data-quick-identity="公主組" class="quick-id-btn px-3.5 py-2 bg-pink-100 hover:bg-pink-200 text-pink-950 border-2 border-cyberInk rounded-lg text-xs font-bold cyber-shadow-sm transition cursor-pointer">#公主組</button>
-          <button id="showAllBtn" type="button" class="px-4 py-2 bg-cyberYellow hover:bg-cyberYellowDark text-cyberInk border-2 border-cyberInk rounded-lg text-xs font-black cyber-shadow-sm transition cursor-pointer">顯示全部 50 筆</button>
-        </div>
-      </div>
-
-      <div id="cardsGrid" class="hidden grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4"></div>
-
-      <div id="emptyState" class="hidden bg-white border-2 border-cyberInk cyber-shadow rounded-xl p-10 text-center my-6">
-        <div class="font-mono text-4xl font-black text-cyberPink mb-2">404 // NO_MATCH</div>
-        <p class="text-slate-600 font-medium mb-4">找不到符合目前篩選條件的同學檔案。</p>
-        <button id="emptyResetBtn" type="button" class="bg-cyberCyan hover:bg-cyberCyanBright border-2 border-cyberInk text-cyberInk font-bold px-5 py-2.5 rounded-lg cyber-shadow-sm transition cursor-pointer">重置篩選條件</button>
-      </div>
-    </main>
-
-    <!-- 個人專屬檔案頁面 Modal -->
-    <div id="profileOverlay" class="hidden fixed inset-0 z-50 bg-cyberInk/45 backdrop-blur-[3px] flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-      <div id="profileModal" class="w-full max-w-2xl bg-white border-2 border-cyberInk cyber-shadow rounded-2xl overflow-hidden my-auto animate-modal">
-        <div class="bg-cyberInk text-white px-4 sm:px-6 py-3 flex items-center justify-between gap-3 border-b-2 border-cyberCyanBright">
-          <div class="flex items-center gap-2 font-mono text-xs sm:text-sm min-w-0">
-            <span class="text-cyberCyanBright font-bold shrink-0">FILE_ID:</span>
-            <span id="modalFileId" class="font-extrabold truncate">#001</span>
-            <span class="hidden sm:inline text-slate-400">|</span>
-            <span class="hidden sm:inline text-cyberYellow font-bold">CLASSIFIED_DOSSIER</span>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button id="copyLinkBtn" type="button" class="text-xs font-mono bg-slate-800 hover:bg-cyberCyan hover:text-cyberInk text-slate-100 border border-slate-600 px-2.5 py-1 rounded transition cursor-pointer">🔗 複製連結</button>
-            <button id="closeProfileBtn" type="button" class="w-8 h-8 rounded bg-cyberPink hover:bg-pink-500 text-white font-black text-sm flex items-center justify-center border border-white/20 transition cursor-pointer" aria-label="關閉檔案">✕</button>
-          </div>
-        </div>
-
-        <div class="p-5 sm:p-7 space-y-5 max-h-[82vh] overflow-y-auto">
-          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b-2 border-dashed border-slate-200">
-            <div>
-              <div class="text-xs font-mono text-slate-500 mb-1">CODE_NAME // 個人代號</div>
-              <h2 id="modalTitle" class="text-3xl sm:text-4xl font-black text-cyberInk tracking-tight">--</h2>
-              <div class="mt-3 flex flex-wrap items-center gap-2">
-                <span id="modalGenderBadge" class="inline-flex items-center gap-1 px-3 py-1 rounded-md border-2 border-cyberInk font-mono text-xs font-extrabold cyber-shadow-sm">--</span>
-                <span id="modalIdentityBadge" class="inline-flex items-center gap-1 px-3 py-1 rounded-md border-2 border-cyberInk font-bold text-xs cyber-shadow-sm">--</span>
-              </div>
-            </div>
-            <div class="bg-slate-100 border-2 border-cyberInk rounded-xl px-4 py-3 text-left sm:text-right shrink-0">
-              <div class="font-mono text-[10px] text-slate-500 font-bold">ARCHIVE_INDEX</div>
-              <div id="modalIndexDisplay" class="font-mono text-2xl font-black text-cyberInk">#001</div>
-              <div class="font-mono text-[10px] text-cyberCyan font-bold mt-0.5">STATUS: ACTIVE</div>
-            </div>
-          </div>
-
-          <!-- 人物關係網 -->
-          <div class="rounded-xl border-2 border-dashed border-cyberCyan bg-cyan-50/45 p-4">
-            <div class="flex items-center justify-between gap-2 mb-1.5">
-              <div class="flex items-center gap-2 font-bold text-sm text-cyberInk">
-                <span class="text-base">🕸️</span>
-                <span>人物關係網</span>
-              </div>
-              <span class="font-mono text-[10px] font-bold bg-white border border-cyberCyan text-cyberCyan px-2 py-0.5 rounded">MODULE_PENDING</span>
-            </div>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              關係連線模組建置中。後續版本將支援新增同學與同學之間的關聯標籤。
-            </p>
-          </div>
-
-          <!-- 公開事蹟 / 瓜條區 -->
-          <div class="rounded-xl border-2 border-cyberInk bg-white p-4 cyber-shadow-sm">
-            <div class="flex items-center justify-between gap-2 mb-3">
-              <div class="flex items-center gap-2 font-black text-base text-cyberInk">
-                <span>🍉</span>
-                <span>事蹟 / 瓜條紀錄</span>
-                <span class="font-mono text-[11px] font-semibold text-slate-400">(DEEDS)</span>
-              </div>
-              <span class="font-mono text-[10px] font-bold bg-cyberYellow border border-cyberInk px-2 py-0.5 rounded text-cyberInk">PUBLIC</span>
-            </div>
-            <div id="modalDeeds" class="bg-slate-50 border border-slate-200 rounded-lg p-4 text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-wrap">暫無</div>
-          </div>
-
-          <!-- 機密瓜條（受 Firebase Auth 保護） -->
-          <div id="secretLockedBox" class="rounded-xl border-2 border-cyberInk hazard-stripe p-4 relative overflow-hidden">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <div class="flex items-center gap-2 font-bold text-sm text-cyberInk">
-                  <span>🔒</span>
-                  <span>機密瓜條（需帳號驗證）</span>
-                </div>
-                <p class="text-xs text-slate-600 mt-1">
-                  此區內容需登入真實雲端帳號並通過身分驗證後解鎖查看。
-                </p>
-              </div>
-              <button
-                id="unlockSecretBtn"
-                type="button"
-                class="shrink-0 bg-cyberInk hover:bg-cyberPink text-white font-mono text-xs font-bold px-3.5 py-2 rounded-lg border-2 border-cyberInk transition cursor-pointer"
-              >
-                LOGIN_TO_UNLOCK
-              </button>
-            </div>
-          </div>
-
-          <!-- 登入後解鎖顯示的機密區塊 -->
-          <div id="secretUnlockedBox" class="hidden rounded-xl border-2 border-cyberPink bg-pink-50/70 p-4 cyber-shadow-pink">
-            <div class="flex items-center justify-between gap-2 mb-2.5">
-              <div class="flex items-center gap-2 font-black text-sm text-cyberPinkDark">
-                <span>🔓</span>
-                <span>已解鎖：機密瓜條</span>
-              </div>
-              <span class="font-mono text-[10px] font-bold bg-cyberPink text-white px-2 py-0.5 rounded">CLASSIFIED</span>
-            </div>
-            <div id="modalSecretDeeds" class="bg-white border border-pink-200 rounded-lg p-3.5 text-sm text-slate-800 leading-relaxed whitespace-pre-wrap">
-              （已通過驗證！目前尚無機密瓜條紀錄，後續可串接 Firestore 即時讀取。）
-            </div>
-          </div>
-
-          <!-- 底部切換 -->
-          <div class="pt-3 border-t-2 border-slate-200 flex flex-wrap items-center justify-between gap-3">
-            <button id="prevProfileBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-cyberCyanBright border-2 border-cyberInk rounded-lg text-xs sm:text-sm font-bold text-cyberInk cyber-shadow-sm transition cursor-pointer"><span>←</span><span>上一位</span></button>
-            <button id="backToListBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-100 hover:bg-slate-200 border-2 border-cyberInk rounded-lg text-xs sm:text-sm font-bold text-cyberInk transition cursor-pointer">返回列表</button>
-            <button id="nextProfileBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-cyberCyanBright border-2 border-cyberInk rounded-lg text-xs sm:text-sm font-bold text-cyberInk cyber-shadow-sm transition cursor-pointer"><span>下一位</span><span>→</span></button>
-          </div>
-        </div>
-      </div>
+  <div id="tab-deed">
+    <div class="field"><label>內容</label><textarea id="dText" rows="4" placeholder="寫下瓜條…"></textarea></div>
+    <div class="fl" style="margin-top:10px">
+      <div class="field"><label>可見度</label>
+        <select id="dVis"><option value="public">公開（public）</option><option value="member">會員限定（member）</option></select></div>
+      <div class="field"><label>新增參與同學</label>
+        <div style="display:flex;gap:6px"><select id="dPick"></select><button class="btn sm cy" id="dAdd">加入</button></div></div>
     </div>
-
-    <!-- Firebase 登入 / 註冊視窗 -->
-    <div id="loginModalOverlay" class="hidden fixed inset-0 z-[60] bg-cyberInk/50 backdrop-blur-[3px] flex items-center justify-center p-4">
-      <div class="w-full max-w-md bg-white border-2 border-cyberInk cyber-shadow-pink rounded-2xl overflow-hidden animate-modal">
-        <div class="bg-cyberInk text-white px-5 py-3 flex items-center justify-between border-b-2 border-cyberPink">
-          <span class="font-mono text-xs font-bold tracking-wider text-cyberPink">FIREBASE_AUTH // TERMINAL</span>
-          <button id="closeLoginModalBtn" type="button" class="w-7 h-7 rounded bg-slate-800 hover:bg-cyberPink text-white text-xs font-bold flex items-center justify-center transition cursor-pointer">✕</button>
-        </div>
-
-        <div class="p-6 space-y-4">
-          <div>
-            <h3 id="authModalTitle" class="text-xl font-black text-cyberInk">登入帳號解鎖機密</h3>
-            <p class="text-xs text-slate-500 mt-0.5">登入後即可瀏覽受保護的機密瓜條內容</p>
-          </div>
-
-          <!-- 錯誤訊息提示 -->
-          <div id="authErrorMsg" class="hidden bg-rose-50 border-2 border-rose-500 text-rose-800 text-xs font-bold px-3 py-2 rounded-lg"></div>
-
-          <!-- Email / 密碼表單 -->
-          <form id="authForm" class="space-y-3">
-            <div>
-              <label class="block font-mono text-[11px] font-bold text-slate-600 mb-1">EMAIL</label>
-              <input id="authEmail" type="email" required placeholder="your@email.com" class="w-full px-3.5 py-2 bg-slate-50 border-2 border-cyberInk rounded-lg text-sm focus:outline-none focus:bg-white focus:border-cyberCyan" />
-            </div>
-            <div>
-              <label class="block font-mono text-[11px] font-bold text-slate-600 mb-1">PASSWORD</label>
-              <input id="authPassword" type="password" required minlength="6" placeholder="至少 6 位密碼" class="w-full px-3.5 py-2 bg-slate-50 border-2 border-cyberInk rounded-lg text-sm focus:outline-none focus:bg-white focus:border-cyberCyan" />
-            </div>
-            <button id="authSubmitBtn" type="submit" class="w-full bg-cyberInk hover:bg-cyberCyan hover:text-cyberInk text-white font-bold py-2.5 rounded-lg border-2 border-cyberInk cyber-shadow-sm transition cursor-pointer">
-              登入
-            </button>
-          </form>
-
-          <div class="flex items-center gap-3 text-[11px] font-mono text-slate-400">
-            <div class="h-px bg-slate-200 flex-1"></div>
-            <span>OR</span>
-            <div class="h-px bg-slate-200 flex-1"></div>
-          </div>
-
-          <!-- Google 登入按鈕 -->
-          <button id="googleLoginBtn" type="button" class="w-full flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-cyberInk font-bold py-2.5 rounded-lg border-2 border-cyberInk cyber-shadow-sm transition cursor-pointer">
-            <span>🌐</span>
-            <span>使用 Google 帳號登入</span>
-          </button>
-
-          <div class="text-center pt-1">
-            <button id="toggleAuthModeBtn" type="button" class="text-xs font-bold text-cyberCyan hover:text-cyberPink underline underline-offset-2 cursor-pointer">
-              還沒有帳號？點此註冊
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 提示 Toast -->
-    <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] bg-cyberInk text-cyberCyanBright border-2 border-cyberCyanBright px-4 py-2 rounded-lg font-mono text-xs font-bold cyber-shadow-sm">
-      LINK_COPIED // 已複製專屬連結
-    </div>
-
+    <label class="hint" style="display:block;margin-top:10px">參與同學與事件身分</label>
+    <div class="inv" id="dInv"></div>
+    <button class="btn pk" id="dSave">發布瓜條</button>
   </div>
+  <div id="tab-deedList" class="hide"><div id="deedAdmin"></div></div>
+  <div id="tab-wl" class="hide">
+    <div class="fl">
+      <div class="field"><label>Gmail</label><input type="email" id="wEmail" placeholder="name@gmail.com"></div>
+      <div class="field"><label>稱呼</label><input type="text" id="wName"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap">
+      <select id="wRole" style="width:auto"><option value="member">member</option><option value="admin">admin</option></select>
+      <button class="btn li" id="wAdd">新增／更新</button>
+    </div>
+    <div style="overflow:auto"><table><thead><tr><th>Email</th><th>稱呼</th><th>角色</th><th></th></tr></thead><tbody id="wBody"></tbody></table></div>
+  </div>
+  <div id="tab-data" class="hide">
+    <p>將內建的 50 位同學一鍵寫入 Firestore <code>characters</code> 集合（同編號會覆蓋）。</p>
+    <button class="btn pk" id="importBtn">匯入 50 位同學到雲端</button>
+    <button class="btn cy" id="pullBtn">讀取雲端更新</button>
+    <p class="hint" id="dataMsg"></p>
+  </div>
+</div></div>
 
-  <!-- 頁尾 -->
-  <footer class="w-full border-t-2 border-cyberInk/10 bg-white/70 py-4 px-4 text-center text-xs font-mono text-slate-500 space-y-1">
-    <div>GOSSIP_NET // 班級機密檔案庫 · 淺色賽博朋克版 (共收錄 50 筆檔案，編號 001–054)</div>
-    <div class="text-[11px] text-slate-400">VACANT_SLOTS // Excel 原始編號刻意保留 4 個缺號：#002、#025、#030、#041</div>
-  </footer>
+<div class="toast" id="toast"></div>
 
-  <!-- 主程式：改用 type="module" 以直接匯入 Firebase SDK -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-    import {
-      getAuth,
-      onAuthStateChanged,
-      signInWithEmailAndPassword,
-      createUserWithEmailAndPassword,
-      signInWithPopup,
-      GoogleAuthProvider,
-      signOut
-    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, query, where, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // =========================================================================
-    // 0. Firebase 初始化設定（依你的截圖填入）
-    // =========================================================================
-    const firebaseConfig = {
-      apiKey: "AIzaSyAmm3ufAgGIK6UkSDNU-MwNPWa3-xicGSg",
-      authDomain: "gossip-net-58910.firebaseapp.com",
-      projectId: "gossip-net-58910",
-      storageBucket: "gossip-net-58910.firebasestorage.app",
-      messagingSenderId: "573433371395",
-      appId: "1:573433371395:web:a57062ea1e1ab7357b6736"
-    };
+const firebaseConfig = {
+  apiKey: "AIzaSyAmm3ufAgGIK6UkSDNU-MwNPWa3-xicGSg",
+  authDomain: "gossip-net-58910.firebaseapp.com",
+  projectId: "gossip-net-58910",
+  storageBucket: "gossip-net-58910.firebasestorage.app",
+  messagingSenderId: "573433371395",
+  appId: "1:573433371395:web:a57062ea1e1ab7357b6736"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
 
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const googleProvider = new GoogleAuthProvider();
+/* ---------- 內建資料（來源：八卦 - 複製.xlsx） ---------- */
+let CHARS = [{"i": 1, "t": "鍋巴", "g": "男", "id": "坑捲毛組", "d": "暫無"}, {"i": 3, "t": "死裝", "g": "男", "id": "歡愉組", "d": "暫無"}, {"i": 4, "t": "傻溜一號", "g": "男", "id": "街溜組", "d": "暫無"}, {"i": 5, "t": "肌肉", "g": "男", "id": "坑捲毛組", "d": "暫無"}, {"i": 6, "t": "R", "g": "男", "id": "鍵盤組", "d": "暫無"}, {"i": 7, "t": "薩摩耶", "g": "男", "id": "坑捲毛組", "d": "暫無"}, {"i": 8, "t": "拉黑", "g": "女", "id": "難評組", "d": "暫無"}, {"i": 9, "t": "俊", "g": "男", "id": "邊緣組", "d": "暫無"}, {"i": 10, "t": "cgz", "g": "女", "id": "公主組", "d": "暫無"}, {"i": 11, "t": "美式", "g": "女", "id": "原民組", "d": "暫無"}, {"i": 12, "t": "短髮", "g": "女", "id": "原民組", "d": "暫無"}, {"i": 13, "t": "菇子", "g": "女", "id": "現充組", "d": "暫無"}, {"i": 14, "t": "Y", "g": "男", "id": "糖兒組", "d": "暫無"}, {"i": 15, "t": "浴巾", "g": "女", "id": "公主組", "d": "暫無"}, {"i": 16, "t": "J", "g": "男", "id": "呆愣組", "d": "暫無"}, {"i": 17, "t": "玻璃", "g": "男", "id": "歡愉組", "d": "暫無"}, {"i": 18, "t": "伊芙", "g": "女", "id": "公主組", "d": "暫無"}, {"i": 19, "t": "馬", "g": "男", "id": "糖兒組", "d": "暫無"}, {"i": 20, "t": "好聽", "g": "女", "id": "凹凸組", "d": "暫無"}, {"i": 21, "t": "xxn", "g": "男", "id": "現充組", "d": "暫無"}, {"i": 22, "t": "xzy", "g": "男", "id": "現充組", "d": "暫無"}, {"i": 23, "t": "土撥鼠", "g": "男", "id": "呆愣組", "d": "暫無"}, {"i": 24, "t": "白襪", "g": "男", "id": "現充組", "d": "暫無"}, {"i": 26, "t": "傻溜二號", "g": "男", "id": "街溜組", "d": "暫無"}, {"i": 27, "t": "好", "g": "男", "id": "邊緣組", "d": "暫無"}, {"i": 28, "t": "燻雞", "g": "男", "id": "現充組", "d": "暫無"}, {"i": 29, "t": "遲到", "g": "男", "id": "現充組", "d": "暫無"}, {"i": 31, "t": "煙", "g": "男", "id": "現充組", "d": "暫無"}, {"i": 32, "t": "H", "g": "男", "id": "孤狼組", "d": "暫無"}, {"i": 33, "t": "青筋", "g": "男", "id": "現充組", "d": "暫無"}, {"i": 34, "t": "高怪", "g": "男", "id": "孤狼組", "d": "暫無"}, {"i": 35, "t": "護士", "g": "男", "id": "鍵盤組", "d": "暫無"}, {"i": 36, "t": "狐狸", "g": "男", "id": "呆愣組", "d": "暫無"}, {"i": 37, "t": "福瑞", "g": "男", "id": "歡愉組", "d": "暫無"}, {"i": 38, "t": "三石", "g": "男", "id": "歡愉組", "d": "暫無"}, {"i": 39, "t": "捲毛", "g": "男", "id": "坑捲毛組", "d": "暫無"}, {"i": 40, "t": "髮夾", "g": "女", "id": "現充組", "d": "暫無"}, {"i": 42, "t": "零", "g": "女", "id": "凹凸組", "d": "暫無"}, {"i": 43, "t": "吉吉", "g": "女", "id": "公主組", "d": "暫無"}, {"i": 44, "t": "日文", "g": "女", "id": "現充組", "d": "暫無"}, {"i": 45, "t": "憨", "g": "男", "id": "孤狼組", "d": "暫無"}, {"i": 46, "t": "雪", "g": "女", "id": "凹凸組", "d": "暫無"}, {"i": 47, "t": "L", "g": "男", "id": "鍵盤組", "d": "暫無"}, {"i": 48, "t": "多餘", "g": "女", "id": "難評組", "d": "暫無"}, {"i": 49, "t": "漂亮", "g": "女", "id": "越南組", "d": "暫無"}, {"i": 50, "t": "普通", "g": "女", "id": "越南組", "d": "暫無"}, {"i": 51, "t": "豬仔", "g": "男", "id": "越南組", "d": "暫無"}, {"i": 52, "t": "金毛", "g": "男", "id": "越南組", "d": "暫無"}, {"i": 53, "t": "蛇", "g": "女", "id": "越南組", "d": "暫無"}, {"i": 54, "t": "葉子", "g": "女", "id": "鍵盤組", "d": "暫無"}];
+const ROLES = ["當事人","關係人"];
+const pad = n => String(n).padStart(3,"0");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",2800)}
 
-    // =========================================================================
-    // 1. 內建完整班級資料
-    // =========================================================================
-    const rawStudentsData = [
-      {"Index":1,"Title":"鍋巴","Gender":"M","Identity":"坑捲毛組","Deeds":"暫無"},
-      {"Index":3,"Title":"死裝","Gender":"M","Identity":"歡愉組","Deeds":"暫無"},
-      {"Index":4,"Title":"傻溜一號","Gender":"M","Identity":"街溜組","Deeds":"暫無"},
-      {"Index":5,"Title":"肌肉","Gender":"M","Identity":"坑捲毛組","Deeds":"暫無"},
-      {"Index":6,"Title":"R","Gender":"M","Identity":"鍵盤組","Deeds":"暫無"},
-      {"Index":7,"Title":"薩摩耶","Gender":"M","Identity":"坑捲毛組","Deeds":"暫無"},
-      {"Index":8,"Title":"拉黑","Gender":"F","Identity":"難評組","Deeds":"暫無"},
-      {"Index":9,"Title":"俊","Gender":"M","Identity":"邊緣組","Deeds":"暫無"},
-      {"Index":10,"Title":"cgz","Gender":"F","Identity":"公主組","Deeds":"暫無"},
-      {"Index":11,"Title":"美式","Gender":"F","Identity":"原民組","Deeds":"暫無"},
-      {"Index":12,"Title":"短髮","Gender":"F","Identity":"原民組","Deeds":"暫無"},
-      {"Index":13,"Title":"菇子","Gender":"F","Identity":"現充組","Deeds":"暫無"},
-      {"Index":14,"Title":"Y","Gender":"M","Identity":"糖兒組","Deeds":"暫無"},
-      {"Index":15,"Title":"浴巾","Gender":"F","Identity":"公主組","Deeds":"暫無"},
-      {"Index":16,"Title":"J","Gender":"M","Identity":"呆愣組","Deeds":"暫無"},
-      {"Index":17,"Title":"玻璃","Gender":"M","Identity":"歡愉組","Deeds":"暫無"},
-      {"Index":18,"Title":"伊芙","Gender":"F","Identity":"公主組","Deeds":"暫無"},
-      {"Index":19,"Title":"馬","Gender":"M","Identity":"糖兒組","Deeds":"暫無"},
-      {"Index":20,"Title":"好聽","Gender":"F","Identity":"凹凸組","Deeds":"暫無"},
-      {"Index":21,"Title":"xxn","Gender":"M","Identity":"現充組","Deeds":"暫無"},
-      {"Index":22,"Title":"xzy","Gender":"M","Identity":"現充組","Deeds":"暫無"},
-      {"Index":23,"Title":"土撥鼠","Gender":"M","Identity":"呆愣組","Deeds":"暫無"},
-      {"Index":24,"Title":"白襪","Gender":"M","Identity":"現充組","Deeds":"暫無"},
-      {"Index":26,"Title":"傻溜二號","Gender":"M","Identity":"街溜組","Deeds":"暫無"},
-      {"Index":27,"Title":"好","Gender":"M","Identity":"邊緣組","Deeds":"暫無"},
-      {"Index":28,"Title":"燻雞","Gender":"M","Identity":"現充組","Deeds":"暫無"},
-      {"Index":29,"Title":"遲到","Gender":"M","Identity":"現充組","Deeds":"暫無"},
-      {"Index":31,"Title":"煙","Gender":"M","Identity":"現充組","Deeds":"暫無"},
-      {"Index":32,"Title":"H","Gender":"M","Identity":"孤狼組","Deeds":"暫無"},
-      {"Index":33,"Title":"青筋","Gender":"M","Identity":"現充組","Deeds":"暫無"},
-      {"Index":34,"Title":"高怪","Gender":"M","Identity":"孤狼組","Deeds":"暫無"},
-      {"Index":35,"Title":"護士","Gender":"M","Identity":"鍵盤組","Deeds":"暫無"},
-      {"Index":36,"Title":"狐狸","Gender":"M","Identity":"呆愣組","Deeds":"暫無"},
-      {"Index":37,"Title":"福瑞","Gender":"M","Identity":"歡愉組","Deeds":"暫無"},
-      {"Index":38,"Title":"三石","Gender":"M","Identity":"歡愉組","Deeds":"暫無"},
-      {"Index":39,"Title":"捲毛","Gender":"M","Identity":"坑捲毛組","Deeds":"暫無"},
-      {"Index":40,"Title":"髮夾","Gender":"F","Identity":"現充組","Deeds":"暫無"},
-      {"Index":42,"Title":"零","Gender":"F","Identity":"凹凸組","Deeds":"暫無"},
-      {"Index":43,"Title":"吉吉","Gender":"F","Identity":"公主組","Deeds":"暫無"},
-      {"Index":44,"Title":"日文","Gender":"F","Identity":"現充組","Deeds":"暫無"},
-      {"Index":45,"Title":"憨","Gender":"M","Identity":"孤狼組","Deeds":"暫無"},
-      {"Index":46,"Title":"雪","Gender":"F","Identity":"凹凸組","Deeds":"暫無"},
-      {"Index":47,"Title":"L","Gender":"M","Identity":"鍵盤組","Deeds":"暫無"},
-      {"Index":48,"Title":"多餘","Gender":"F","Identity":"難評組","Deeds":"暫無"},
-      {"Index":49,"Title":"漂亮","Gender":"F","Identity":"越南組","Deeds":"暫無"},
-      {"Index":50,"Title":"普通","Gender":"F","Identity":"越南組","Deeds":"暫無"},
-      {"Index":51,"Title":"豬仔","Gender":"M","Identity":"越南組","Deeds":"暫無"},
-      {"Index":52,"Title":"金毛","Gender":"M","Identity":"越南組","Deeds":"暫無"},
-      {"Index":53,"Title":"蛇","Gender":"F","Identity":"越南組","Deeds":"暫無"},
-      {"Index":54,"Title":"葉子","Gender":"F","Identity":"鍵盤組","Deeds":"暫無"}
-    ];
+/* ---------- 狀態 ---------- */
+const S = { gender:"", ident:"", q:"", showAll:false, user:null, role:null, deeds:[], cur:null, order:[] };
+const isMember = () => S.role==="member" || S.role==="admin";
+const isAdmin = () => S.role==="admin";
 
-    const students = rawStudentsData.map(item => ({
-      ...item,
-      id: item.Index,
-      fileId: `#${String(item.Index).padStart(3, '0')}`,
-      genderLabel: item.Gender === 'M' ? '男' : '女',
-      identityTag: `#${item.Identity}`
-    }));
-
-    const identityStyles = {
-      '坑捲毛組': 'bg-amber-100 text-amber-900 border-amber-500',
-      '歡愉組':   'bg-yellow-100 text-yellow-900 border-yellow-500',
-      '街溜組':   'bg-orange-100 text-orange-900 border-orange-500',
-      '鍵盤組':   'bg-cyan-100 text-cyan-900 border-cyan-500',
-      '難評組':   'bg-rose-100 text-rose-900 border-rose-500',
-      '邊緣組':   'bg-slate-200 text-slate-800 border-slate-500',
-      '公主組':   'bg-pink-100 text-pink-900 border-pink-500',
-      '原民組':   'bg-emerald-100 text-emerald-900 border-emerald-500',
-      '現充組':   'bg-fuchsia-100 text-fuchsia-900 border-fuchsia-500',
-      '糖兒組':   'bg-purple-100 text-purple-900 border-purple-500',
-      '呆愣組':   'bg-sky-100 text-sky-900 border-sky-500',
-      '凹凸組':   'bg-violet-100 text-violet-900 border-violet-500',
-      '孤狼組':   'bg-indigo-100 text-indigo-900 border-indigo-500',
-      '越南組':   'bg-lime-100 text-lime-900 border-lime-600'
-    };
-
-    const uniqueIdentities = [...new Set(students.map(s => s.Identity))];
-
-    const state = {
-      gender: 'ALL',
-      identity: 'ALL',
-      search: '',
-      showAll: false,
-      currentProfileId: null,
-      currentUser: null,
-      authMode: 'login' // 'login' | 'register'
-    };
-
-    // DOM 元素參考
-    const genderFilterGroup = document.getElementById('genderFilterGroup');
-    const identitySelect = document.getElementById('identitySelect');
-    const idlePrompt = document.getElementById('idlePrompt');
-    const cardsGrid = document.getElementById('cardsGrid');
-    const emptyState = document.getElementById('emptyState');
-    const totalCountEl = document.getElementById('totalCount');
-    const filteredCountEl = document.getElementById('filteredCount');
-    const searchInput = document.getElementById('searchInput');
-    const clearSearchBtn = document.getElementById('clearSearchBtn');
-    const resetAllBtn = document.getElementById('resetAllBtn');
-    const emptyResetBtn = document.getElementById('emptyResetBtn');
-    const showAllBtn = document.getElementById('showAllBtn');
-
-    // Profile Modal DOM
-    const profileOverlay = document.getElementById('profileOverlay');
-    const modalFileId = document.getElementById('modalFileId');
-    const modalTitle = document.getElementById('modalTitle');
-    const modalGenderBadge = document.getElementById('modalGenderBadge');
-    const modalIdentityBadge = document.getElementById('modalIdentityBadge');
-    const modalIndexDisplay = document.getElementById('modalIndexDisplay');
-    const modalDeeds = document.getElementById('modalDeeds');
-    const secretLockedBox = document.getElementById('secretLockedBox');
-    const secretUnlockedBox = document.getElementById('secretUnlockedBox');
-    const unlockSecretBtn = document.getElementById('unlockSecretBtn');
-    const closeProfileBtn = document.getElementById('closeProfileBtn');
-    const backToListBtn = document.getElementById('backToListBtn');
-    const prevProfileBtn = document.getElementById('prevProfileBtn');
-    const nextProfileBtn = document.getElementById('nextProfileBtn');
-    const copyLinkBtn = document.getElementById('copyLinkBtn');
-
-    // Auth Modal DOM
-    const accessStatusBadge = document.getElementById('accessStatusBadge');
-    const loginBtn = document.getElementById('loginBtn');
-    const userInfoBar = document.getElementById('userInfoBar');
-    const userEmailDisplay = document.getElementById('userEmailDisplay');
-    const logoutBtn = document.getElementById('logoutBtn');
-    const loginModalOverlay = document.getElementById('loginModalOverlay');
-    const closeLoginModalBtn = document.getElementById('closeLoginModalBtn');
-    const authModalTitle = document.getElementById('authModalTitle');
-    const authErrorMsg = document.getElementById('authErrorMsg');
-    const authForm = document.getElementById('authForm');
-    const authEmail = document.getElementById('authEmail');
-    const authPassword = document.getElementById('authPassword');
-    const authSubmitBtn = document.getElementById('authSubmitBtn');
-    const googleLoginBtn = document.getElementById('googleLoginBtn');
-    const toggleAuthModeBtn = document.getElementById('toggleAuthModeBtn');
-    const toast = document.getElementById('toast');
-
-    // =========================================================================
-    // 2. Firebase 登入狀態監聽與 UI 更新
-    // =========================================================================
-    function updateSecretVisibility() {
-      if (state.currentUser) {
-        secretLockedBox.classList.add('hidden');
-        secretUnlockedBox.classList.remove('hidden');
-      } else {
-        secretLockedBox.classList.remove('hidden');
-        secretUnlockedBox.classList.add('hidden');
-      }
+/* ---------- 篩選 ---------- */
+function filtered(){
+  const q = S.q.trim().toLowerCase();
+  return CHARS.filter(c=>{
+    if(S.gender && c.g!==S.gender) return false;
+    if(S.ident && c.id!==S.ident) return false;
+    if(q){
+      const hay = (c.t+" "+c.id+" #"+pad(c.i)+" "+pad(c.i)+" "+c.i).toLowerCase();
+      if(!hay.includes(q.replace(/^＃/,"#"))) return false;
     }
+    return true;
+  });
+}
+function buildSelect(){
+  const base = CHARS.filter(c=>!S.gender || c.g===S.gender);
+  const m = {}; base.forEach(c=>m[c.id]=(m[c.id]||0)+1);
+  const names = [...new Set(CHARS.map(c=>c.id))].sort((a,b)=>a.localeCompare(b,"zh-Hant"));
+  $("idsel").innerHTML = `<option value="">全部身分組（${base.length}）</option>` +
+    names.map(n=>`<option value="${esc(n)}" ${S.ident===n?"selected":""}>#${esc(n)}（${m[n]||0}）</option>`).join("");
+}
+function render(){
+  buildSelect();
+  const active = S.showAll || S.gender || S.ident || S.q.trim();
+  const list = active ? filtered() : [];
+  S.order = list.map(c=>c.i);
+  $("emptyHome").classList.toggle("hide", !!active);
+  $("count").textContent = active ? `找到 ${list.length} 筆` : "";
+  $("grid").innerHTML = list.length ? list.map(c=>`
+    <article class="card" data-i="${c.i}">
+      <div class="no">#${pad(c.i)}</div>
+      <h3>${esc(c.t)}</h3>
+      <div class="badges"><span class="b ${c.g}">${c.g}</span><span class="b grp">#${esc(c.id)}</span></div>
+    </article>`).join("") : (active ? `<div class="empty" style="grid-column:1/-1">沒有符合的結果</div>` : "");
+}
+$("q").addEventListener("input",e=>{S.q=e.target.value;S.showAll=false;render()});
+$("gseg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.gender=b.dataset.g;S.showAll=false;
+  [...$("gseg").children].forEach(x=>x.classList.toggle("on",x===b));render()});
+$("idsel").addEventListener("change",e=>{S.ident=e.target.value;S.showAll=false;render()});
+$("showAll").onclick=()=>{S.showAll=true;S.q="";S.gender="";S.ident="";$("q").value="";
+  [...$("gseg").children].forEach((x,i)=>x.classList.toggle("on",i===0));render()};
+$("reset").onclick=()=>{S.showAll=false;S.q="";S.gender="";S.ident="";$("q").value="";
+  [...$("gseg").children].forEach((x,i)=>x.classList.toggle("on",i===0));render()};
+$("grid").addEventListener("click",e=>{const c=e.target.closest(".card");if(c)openProfile(+c.dataset.i)});
 
-    onAuthStateChanged(auth, (user) => {
-      state.currentUser = user;
-      if (user) {
-        loginBtn.classList.add('hidden');
-        userInfoBar.classList.remove('hidden');
-        userInfoBar.classList.add('flex');
-        userEmailDisplay.textContent = user.displayName || user.email || '已驗證用戶';
-        accessStatusBadge.textContent = 'ACCESS: AUTHENTICATED';
-        accessStatusBadge.className = 'text-cyberCyanBright font-semibold';
-      } else {
-        loginBtn.classList.remove('hidden');
-        userInfoBar.classList.add('hidden');
-        userInfoBar.classList.remove('flex');
-        accessStatusBadge.textContent = 'ACCESS: PUBLIC_READ';
-        accessStatusBadge.className = 'text-cyberYellow font-semibold';
-      }
-      updateSecretVisibility();
-    });
-
-    function showAuthError(msg) {
-      authErrorMsg.textContent = msg;
-      authErrorMsg.classList.remove('hidden');
+/* ---------- 瓜條讀取 ---------- */
+async function loadDeeds(){
+  try{
+    const out=[];
+    const pub = await getDocs(query(collection(db,"deeds"),where("visibility","==","public")));
+    pub.forEach(d=>out.push({id:d.id,...d.data()}));
+    if(isMember()){
+      const mem = await getDocs(query(collection(db,"deeds"),where("visibility","==","member")));
+      mem.forEach(d=>out.push({id:d.id,...d.data()}));
     }
+    out.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+    S.deeds=out;
+  }catch(e){console.error(e);S.deeds=[];toast("讀取瓜條失敗："+e.code)}
+  if(S.cur!=null) renderProfile();
+}
+async function pullChars(silent){
+  try{
+    const snap = await getDocs(collection(db,"characters"));
+    if(snap.empty){ if(!silent) toast("雲端尚無同學資料"); return 0}
+    const map = new Map(CHARS.map(c=>[c.i,c]));
+    snap.forEach(d=>{const v=d.data(); if(v.index!=null) map.set(v.index,{i:v.index,t:v.title,g:v.gender,id:v.identity,d:v.deeds||"暫無"})});
+    CHARS=[...map.values()].sort((a,b)=>a.i-b.i);
+    $("cloudHint").textContent=`已同步雲端（${snap.size} 筆）`;
+    render(); return snap.size;
+  }catch(e){ if(!silent) toast("讀取失敗："+e.code); return 0}
+}
 
-    function clearAuthError() {
-      authErrorMsg.textContent = '';
-      authErrorMsg.classList.add('hidden');
-    }
+/* ---------- 檔案頁 ---------- */
+const byI = i => CHARS.find(c=>c.i===i);
+function openProfile(i,fromHash){
+  S.cur=i; $("pfMask").classList.add("on");
+  if(!fromHash){const c=byI(i); history.replaceState(null,"","#profile-"+encodeURIComponent(c.t))}
+  renderProfile();
+}
+function closeProfile(){S.cur=null;$("pfMask").classList.remove("on");history.replaceState(null,"",location.pathname+location.search)}
+function stepProfile(dir){
+  const ord = S.order.length>1 && S.order.includes(S.cur) ? S.order : CHARS.map(c=>c.i);
+  const k=(ord.indexOf(S.cur)+dir+ord.length)%ord.length; openProfile(ord[k]);
+}
+function renderProfile(){
+  const c=byI(S.cur); if(!c) return;
+  const mine = S.deeds.filter(d=>(d.involved||[]).some(x=>x.charId===c.i));
+  const rel = new Map();
+  mine.forEach(d=>(d.involved||[]).forEach(x=>{if(x.charId!==c.i) rel.set(x.charId,(rel.get(x.charId)||0)+1)}));
+  $("pf").innerHTML = `
+    <button class="btn sm x" data-a="close">✕</button>
+    <div class="no hint" style="font-family:monospace;font-weight:800">#${pad(c.i)}</div>
+    <div class="pf-head"><h2>${esc(c.t)}</h2><span class="b ${c.g}">${c.g}</span><span class="b grp">#${esc(c.id)}</span></div>
+    <div class="sec"><h4>基本事蹟</h4><div class="deed"><p>${esc(c.d||"暫無")}</p></div></div>
+    <div class="sec"><h4>瓜條（${mine.length}）</h4>
+      ${mine.map(d=>{const me=(d.involved||[]).find(x=>x.charId===c.i);return `
+        <div class="deed"><div class="meta">
+          <span class="vis ${d.visibility}">${d.visibility==="member"?"會員限定":"公開"}</span>
+          ${me?`<span class="b">${esc(me.role)}</span>`:""}
+          ${(d.involved||[]).filter(x=>x.charId!==c.i).map(x=>`<span class="b">${esc(byI(x.charId)?.t||x.charId)}・${esc(x.role)}</span>`).join("")}
+        </div><p>${esc(d.text)}</p></div>`}).join("") || `<div class="hint">目前沒有可顯示的公開瓜條</div>`}
+      ${isMember()?"":`<div class="lock">🔒 登入白名單帳號可解鎖會員限定瓜條</div>`}
+    </div>
+    <div class="sec"><h4>人物關係網</h4>
+      <div class="rel">${rel.size?`同事件出現過：<br>${[...rel].map(([k,n])=>`<span class="chip" data-go="${k}">${esc(byI(k)?.t||k)} ×${n}</span>`).join("")}<br><br>`:""}🕸 關係連線圖（預留區塊，之後可擴充）</div>
+    </div>
+    <div class="nav"><button class="btn" data-a="prev">← 上一位</button><button class="btn" data-a="next">下一位 →</button></div>`;
+}
+$("pf").addEventListener("click",e=>{
+  const a=e.target.closest("[data-a]")?.dataset.a;
+  if(a==="close")closeProfile(); if(a==="prev")stepProfile(-1); if(a==="next")stepProfile(1);
+  const g=e.target.closest("[data-go]"); if(g)openProfile(+g.dataset.go);
+});
+$("pfMask").addEventListener("click",e=>{if(e.target.id==="pfMask")closeProfile()});
+document.addEventListener("keydown",e=>{
+  if(!$("pfMask").classList.contains("on")||e.target.matches("input,textarea,select"))return;
+  if(e.key==="Escape")closeProfile(); if(e.key==="ArrowLeft")stepProfile(-1); if(e.key==="ArrowRight")stepProfile(1);
+});
+function routeHash(){
+  const m=location.hash.match(/^#profile-(.+)$/); if(!m)return;
+  const t=decodeURIComponent(m[1]); const c=CHARS.find(x=>x.t===t); if(c)openProfile(c.i,true);
+}
+window.addEventListener("hashchange",routeHash);
 
-    function setAuthMode(mode) {
-      state.authMode = mode;
-      clearAuthError();
-      if (mode === 'login') {
-        authModalTitle.textContent = '登入帳號解鎖機密';
-        authSubmitBtn.textContent = '登入';
-        toggleAuthModeBtn.textContent = '還沒有帳號？點此註冊';
-      } else {
-        authModalTitle.textContent = '建立新帳號';
-        authSubmitBtn.textContent = '註冊並登入';
-        toggleAuthModeBtn.textContent = '已經有帳號？返回登入';
-      }
-    }
+/* ---------- 登入 ---------- */
+$("loginBtn").onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){toast("登入失敗："+(e.code||e.message))}};
+$("logoutBtn").onclick=()=>signOut(auth);
+onAuthStateChanged(auth,async u=>{
+  S.user=u; S.role=null;
+  if(u){
+    try{const s=await getDoc(doc(db,"allowed_emails",u.email.toLowerCase())); if(s.exists()) S.role=s.data().role||"member"}catch(e){console.error(e)}
+  }
+  $("loginBtn").classList.toggle("hide",!!u);
+  $("logoutBtn").classList.toggle("hide",!u);
+  $("adminBtn").classList.toggle("hide",!isAdmin());
+  const rt=$("roleTag");
+  rt.classList.toggle("hide",!u);
+  rt.className="role "+(S.role==="admin"?"":S.role==="member"?"m":"g")+(u?"":" hide");
+  rt.textContent=S.role==="admin"?"ADMIN":S.role==="member"?"MEMBER":"未在白名單";
+  $("who").textContent=u?(u.displayName||u.email):"未登入（僅可看公開內容）";
+  await loadDeeds();
+});
 
-    function openLoginModal() {
-      clearAuthError();
-      loginModalOverlay.classList.remove('hidden');
-    }
+/* ---------- 後台 ---------- */
+let inv=[];
+const openAd=()=>{$("adMask").classList.add("on");fillPick();renderInv()};
+$("adminBtn").onclick=openAd;
+$("adClose").onclick=()=>$("adMask").classList.remove("on");
+$("adMask").addEventListener("click",e=>{if(e.target.id==="adMask")$("adMask").classList.remove("on")});
+$("adTabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  [...$("adTabs").children].forEach(x=>x.classList.toggle("on",x===b));
+  ["deed","deedList","wl","data"].forEach(t=>$("tab-"+t).classList.toggle("hide",t!==b.dataset.t));
+  if(b.dataset.t==="wl")loadWL(); if(b.dataset.t==="deedList")renderDeedAdmin();
+});
+function fillPick(){$("dPick").innerHTML=CHARS.map(c=>`<option value="${c.i}">#${pad(c.i)} ${esc(c.t)}</option>`).join("")}
+function renderInv(){
+  $("dInv").innerHTML=inv.map((x,k)=>`<div class="it"><b>${esc(byI(x.charId)?.t)}</b>
+    <select data-k="${k}">${ROLES.map(r=>`<option ${r===x.role?"selected":""}>${r}</option>`).join("")}</select>
+    <button class="btn sm" data-rm="${k}">✕</button></div>`).join("")||`<span class="hint">尚未加入同學</span>`;
+}
+$("dAdd").onclick=()=>{const id=+$("dPick").value;if(!inv.some(x=>x.charId===id))inv.push({charId:id,role:ROLES[0]});renderInv()};
+$("dInv").addEventListener("change",e=>{if(e.target.dataset.k!=null)inv[+e.target.dataset.k].role=e.target.value});
+$("dInv").addEventListener("click",e=>{const r=e.target.dataset.rm;if(r!=null){inv.splice(+r,1);renderInv()}});
+$("dSave").onclick=async()=>{
+  const text=$("dText").value.trim(); if(!text)return toast("請輸入內容"); if(!inv.length)return toast("請至少加入一位同學");
+  try{
+    await addDoc(collection(db,"deeds"),{text,visibility:$("dVis").value,involved:inv,involvedIds:inv.map(x=>x.charId),createdAt:serverTimestamp(),createdBy:S.user.email.toLowerCase()});
+    $("dText").value="";inv=[];renderInv();toast("已發布");await loadDeeds();
+  }catch(e){toast("失敗："+e.code)}
+};
+async function loadAllDeedsAdmin(){
+  const s=await getDocs(collection(db,"deeds")); const o=[];s.forEach(d=>o.push({id:d.id,...d.data()}));
+  o.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));return o;
+}
+async function renderDeedAdmin(){
+  const box=$("deedAdmin");box.innerHTML="載入中…";
+  try{const all=await loadAllDeedsAdmin();
+    box.innerHTML=all.map(d=>`<div class="deed"><div class="meta">
+      <span class="vis ${d.visibility}">${d.visibility}</span>
+      ${(d.involved||[]).map(x=>`<span class="b">${esc(byI(x.charId)?.t||x.charId)}・${esc(x.role)}</span>`).join("")}</div>
+      <p>${esc(d.text)}</p>
+      <div style="margin-top:8px;display:flex;gap:6px">
+        <button class="btn sm" data-tg="${d.id}" data-v="${d.visibility}">切換為${d.visibility==="public"?"會員限定":"公開"}</button>
+        <button class="btn sm pk" data-del="${d.id}">刪除</button></div></div>`).join("")||"尚無瓜條";
+  }catch(e){box.textContent="讀取失敗："+e.code}
+}
+$("deedAdmin").addEventListener("click",async e=>{
+  const t=e.target.dataset;
+  try{
+    if(t.del&&confirm("確定刪除？")){await deleteDoc(doc(db,"deeds",t.del))}
+    else if(t.tg){await setDoc(doc(db,"deeds",t.tg),{visibility:t.v==="public"?"member":"public"},{merge:true})}
+    else return;
+    await renderDeedAdmin();await loadDeeds();
+  }catch(err){toast("失敗："+err.code)}
+});
+async function loadWL(){
+  const b=$("wBody");b.innerHTML="<tr><td colspan=4>載入中…</td></tr>";
+  try{const s=await getDocs(collection(db,"allowed_emails"));
+    b.innerHTML=[...s.docs].map(d=>`<tr><td>${esc(d.id)}</td><td>${esc(d.data().name||"")}</td><td>${esc(d.data().role)}</td>
+      <td><button class="btn sm pk" data-wd="${esc(d.id)}">移除</button></td></tr>`).join("");
+  }catch(e){b.innerHTML=`<tr><td colspan=4>失敗：${e.code}</td></tr>`}
+}
+$("wAdd").onclick=async()=>{
+  const em=$("wEmail").value.trim().toLowerCase(); if(!/^\S+@\S+\.\S+$/.test(em))return toast("Email 格式不正確");
+  try{await setDoc(doc(db,"allowed_emails",em),{role:$("wRole").value,name:$("wName").value.trim()});
+    $("wEmail").value="";$("wName").value="";loadWL();toast("已儲存")}catch(e){toast("失敗："+e.code)}
+};
+$("wBody").addEventListener("click",async e=>{
+  const id=e.target.dataset.wd; if(!id)return;
+  if(id===S.user.email.toLowerCase()&&!confirm("這是你自己的帳號，移除後將失去管理權限，確定？"))return;
+  if(!confirm("移除 "+id+"？"))return;
+  try{await deleteDoc(doc(db,"allowed_emails",id));loadWL()}catch(err){toast("失敗："+err.code)}
+});
+$("importBtn").onclick=async()=>{
+  if(!confirm("將 50 位同學寫入雲端 characters？"))return;
+  try{const b=writeBatch(db);
+    CHARS.forEach(c=>b.set(doc(db,"characters",pad(c.i)),{index:c.i,title:c.t,gender:c.g,identity:c.id,deeds:c.d||"暫無"}));
+    await b.commit();$("dataMsg").textContent=`已匯入 ${CHARS.length} 筆`;toast("匯入完成")}catch(e){$("dataMsg").textContent="失敗："+e.code}
+};
+$("pullBtn").onclick=async()=>{const n=await pullChars();if(n)$("dataMsg").textContent=`已讀取 ${n} 筆`};
 
-    function closeLoginModal() {
-      loginModalOverlay.classList.add('hidden');
-    }
-
-    // Email 登入/註冊
-    authForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      clearAuthError();
-      const email = authEmail.value.trim();
-      const password = authPassword.value;
-      authSubmitBtn.disabled = true;
-
-      try {
-        if (state.authMode === 'login') {
-          await signInWithEmailAndPassword(auth, email, password);
-          showToast('AUTH_OK // 歡迎回來，機密區塊已解鎖！');
-        } else {
-          await createUserWithEmailAndPassword(auth, email, password);
-          showToast('REGISTER_OK // 註冊成功，已自動登入！');
-        }
-        authForm.reset();
-        closeLoginModal();
-      } catch (err) {
-        let msg = '驗證失敗：' + err.message;
-        if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
-          msg = 'Email 或密碼錯誤，請再檢查一次。';
-        } else if (err.code === 'auth/email-already-in-use') {
-          msg = '這個 Email 已經註冊過了，請直接登入。';
-        } else if (err.code === 'auth/weak-password') {
-          msg = '密碼強度不足，請至少輸入 6 個字元。';
-        }
-        showAuthError(msg);
-      } finally {
-        authSubmitBtn.disabled = false;
-      }
-    });
-
-    // Google 一鍵登入
-    googleLoginBtn.addEventListener('click', async () => {
-      clearAuthError();
-      try {
-        await signInWithPopup(auth, googleProvider);
-        showToast('GOOGLE_AUTH_OK // 已登入，機密區塊已解鎖！');
-        closeLoginModal();
-      } catch (err) {
-        showAuthError('Google 登入失敗（請確認 Firebase 後台已啟用 Google 登入）：' + err.code);
-      }
-    });
-
-    // 登出
-    logoutBtn.addEventListener('click', async () => {
-      await signOut(auth);
-      showToast('SIGNED_OUT // 已安全登出');
-    });
-
-    // =========================================================================
-    // 3. 篩選計算與渲染
-    // =========================================================================
-    function hasActiveFilter() {
-      return state.gender !== 'ALL' || state.identity !== 'ALL' || state.search.trim() !== '' || state.showAll;
-    }
-
-    function getFilteredStudents() {
-      const q = state.search.trim().toLowerCase();
-      return students.filter(s => {
-        const matchGender = state.gender === 'ALL' || s.Gender === state.gender;
-        const matchIdentity = state.identity === 'ALL' || s.Identity === state.identity;
-        const matchSearch = !q ||
-          s.Title.toLowerCase().includes(q) ||
-          s.Identity.toLowerCase().includes(q) ||
-          s.fileId.toLowerCase().includes(q);
-        return matchGender && matchIdentity && matchSearch;
-      });
-    }
-
-    function countByIdentity(identityName) {
-      const q = state.search.trim().toLowerCase();
-      return students.filter(s => {
-        const matchGender = state.gender === 'ALL' || s.Gender === state.gender;
-        const matchSearch = !q ||
-          s.Title.toLowerCase().includes(q) ||
-          s.Identity.toLowerCase().includes(q) ||
-          s.fileId.toLowerCase().includes(q);
-        const matchIdentity = identityName === 'ALL' || s.Identity === identityName;
-        return matchGender && matchSearch && matchIdentity;
-      }).length;
-    }
-
-    function renderGenderButtons() {
-      const options = [
-        { value: 'ALL', label: '全部', activeClass: 'bg-cyberInk text-white cyber-shadow-sm' },
-        { value: 'M',   label: '男',   activeClass: 'bg-cyberCyan text-cyberInk cyber-shadow-sm' },
-        { value: 'F',   label: '女',   activeClass: 'bg-cyberPink text-white cyber-shadow-sm' }
-      ];
-
-      genderFilterGroup.innerHTML = options.map(opt => {
-        const isActive = state.gender === opt.value;
-        const count = students.filter(s => opt.value === 'ALL' || s.Gender === opt.value).length;
-        return `
-          <button
-            type="button"
-            data-gender-val="${opt.value}"
-            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border-2 border-cyberInk text-xs sm:text-sm font-bold transition cursor-pointer ${
-              isActive ? opt.activeClass : 'bg-white text-cyberInk hover:bg-slate-100'
-            }"
-          >
-            <span>${opt.label}</span>
-            <span class="font-mono text-[11px] px-1.5 py-0.5 rounded ${
-              isActive ? 'bg-white/25 text-current' : 'bg-slate-100 text-slate-600'
-            }">${count}</span>
-          </button>
-        `;
-      }).join('');
-
-      genderFilterGroup.querySelectorAll('button').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.gender = btn.dataset.genderVal;
-          renderAll();
-        });
-      });
-    }
-
-    function renderIdentitySelect() {
-      const allCount = countByIdentity('ALL');
-      identitySelect.innerHTML = [
-        `<option value="ALL" ${state.identity === 'ALL' ? 'selected' : ''}>全部身分組 (${allCount})</option>`,
-        ...uniqueIdentities.map(idName => {
-          const count = countByIdentity(idName);
-          const selected = state.identity === idName ? 'selected' : '';
-          return `<option value="${idName}" ${selected}>#${idName} (${count})</option>`;
-        })
-      ].join('');
-    }
-
-    function renderCards() {
-      totalCountEl.textContent = students.length;
-
-      if (!hasActiveFilter()) {
-        filteredCountEl.textContent = '0';
-        idlePrompt.classList.remove('hidden');
-        cardsGrid.classList.add('hidden');
-        cardsGrid.innerHTML = '';
-        emptyState.classList.add('hidden');
-        return;
-      }
-
-      idlePrompt.classList.add('hidden');
-      const list = getFilteredStudents();
-      filteredCountEl.textContent = list.length;
-
-      if (list.length === 0) {
-        cardsGrid.classList.add('hidden');
-        cardsGrid.innerHTML = '';
-        emptyState.classList.remove('hidden');
-        return;
-      }
-
-      emptyState.classList.add('hidden');
-      cardsGrid.classList.remove('hidden');
-      cardsGrid.innerHTML = list.map(s => {
-        const isMale = s.Gender === 'M';
-        const genderBadgeClass = isMale
-          ? 'bg-cyan-100 text-cyan-900 border-cyberCyan'
-          : 'bg-pink-100 text-pink-900 border-cyberPink';
-        const accentBarClass = isMale ? 'bg-cyberCyan' : 'bg-cyberPink';
-        const idTagClass = identityStyles[s.Identity] || 'bg-slate-100 text-slate-800 border-slate-400';
-
-        return `
-          <article
-            data-id="${s.id}"
-            data-gender="${s.Gender}"
-            class="cyber-card group bg-white border-2 border-cyberInk cyber-shadow rounded-xl overflow-hidden cursor-pointer flex flex-col justify-between"
-          >
-            <div class="h-1.5 w-full ${accentBarClass}"></div>
-            <div class="p-4 flex-1 flex flex-col">
-              <div class="flex items-center justify-between gap-2 mb-3">
-                <span class="font-mono text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">${s.fileId}</span>
-                <span class="font-bold text-[11px] px-2.5 py-0.5 rounded border ${genderBadgeClass}">${s.genderLabel}</span>
-              </div>
-              <h3 class="text-xl font-black text-cyberInk tracking-tight mb-2.5 group-hover:text-cyberCyan transition-colors truncate" title="${s.Title}">${s.Title}</h3>
-              <div class="mb-4">
-                <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-md border ${idTagClass}">${s.identityTag}</span>
-              </div>
-              <div class="mt-auto pt-3 border-t border-dashed border-slate-200 flex items-center justify-between text-[11px]">
-                <span class="font-mono text-slate-400 truncate max-w-[70%]">瓜條：${s.Deeds}</span>
-                <span class="font-mono font-bold text-cyberInk group-hover:translate-x-0.5 transition-transform">OPEN →</span>
-              </div>
-            </div>
-          </article>
-        `;
-      }).join('');
-
-      cardsGrid.querySelectorAll('article[data-id]').forEach(card => {
-        card.addEventListener('click', () => openProfile(Number(card.dataset.id)));
-      });
-    }
-
-    function renderAll() {
-      renderGenderButtons();
-      renderIdentitySelect();
-      renderCards();
-    }
-
-    // =========================================================================
-    // 4. 個人檔案 Modal 與 Hash 支援
-    // =========================================================================
-    function openProfile(studentId, updateHash = true) {
-      const student = students.find(s => s.id === studentId);
-      if (!student) return;
-
-      state.currentProfileId = studentId;
-      modalFileId.textContent = student.fileId;
-      modalIndexDisplay.textContent = student.fileId;
-      modalTitle.textContent = student.Title;
-      modalDeeds.textContent = student.Deeds || '暫無';
-
-      if (student.Gender === 'M') {
-        modalGenderBadge.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-md border-2 border-cyberInk text-xs font-black cyber-shadow-sm bg-cyberCyan text-cyberInk';
-        modalGenderBadge.textContent = '男';
-      } else {
-        modalGenderBadge.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-md border-2 border-cyberInk text-xs font-black cyber-shadow-sm bg-cyberPink text-white';
-        modalGenderBadge.textContent = '女';
-      }
-
-      const idClass = identityStyles[student.Identity] || 'bg-slate-100 text-slate-800 border-slate-400';
-      modalIdentityBadge.className = `inline-flex items-center gap-1 px-3 py-1 rounded-md border-2 border-cyberInk font-bold text-xs cyber-shadow-sm ${idClass}`;
-      modalIdentityBadge.textContent = student.identityTag;
-
-      updateSecretVisibility();
-      profileOverlay.classList.remove('hidden');
-      document.body.style.overflow = 'hidden';
-
-      if (updateHash) {
-        history.replaceState(null, '', `#profile-${encodeURIComponent(student.Title)}`);
-      }
-    }
-
-    function closeProfile(clearHash = true) {
-      profileOverlay.classList.add('hidden');
-      document.body.style.overflow = '';
-      state.currentProfileId = null;
-      if (clearHash && window.location.hash.startsWith('#profile-')) {
-        history.replaceState(null, '', window.location.pathname + window.location.search);
-      }
-    }
-
-    function navigateProfile(direction) {
-      if (state.currentProfileId === null) return;
-      const pool = getFilteredStudents();
-      const list = pool.length > 0 ? pool : students;
-      const currentIdx = list.findIndex(s => s.id === state.currentProfileId);
-      const safeIdx = currentIdx === -1 ? 0 : currentIdx;
-      const nextIdx = (safeIdx + direction + list.length) % list.length;
-      openProfile(list[nextIdx].id);
-    }
-
-    function handleHashOpen() {
-      const hash = window.location.hash;
-      if (hash && hash.startsWith('#profile-')) {
-        const targetName = decodeURIComponent(hash.replace('#profile-', ''));
-        const found = students.find(s => s.Title === targetName);
-        if (found) openProfile(found.id, false);
-      }
-    }
-
-    let toastTimer = null;
-    function showToast(message) {
-      toast.textContent = message;
-      toast.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
-    }
-
-    function copyCurrentProfileLink() {
-      const tempInput = document.createElement('input');
-      tempInput.value = window.location.href;
-      document.body.appendChild(tempInput);
-      tempInput.select();
-      try {
-        document.execCommand('copy');
-        showToast('LINK_COPIED // 已複製專屬連結，快貼給閨蜜！');
-      } catch (err) {
-        showToast('COPY_FAILED // 請手動複製網址列連結');
-      }
-      document.body.removeChild(tempInput);
-    }
-
-    function resetAllFilters() {
-      state.gender = 'ALL';
-      state.identity = 'ALL';
-      state.search = '';
-      state.showAll = false;
-      searchInput.value = '';
-      clearSearchBtn.classList.add('hidden');
-      renderAll();
-    }
-
-    // =========================================================================
-    // 5. 事件綁定
-    // =========================================================================
-    identitySelect.addEventListener('change', (e) => {
-      state.identity = e.target.value;
-      renderAll();
-    });
-
-    document.querySelectorAll('.quick-id-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.identity = btn.dataset.quickIdentity;
-        renderAll();
-      });
-    });
-
-    showAllBtn.addEventListener('click', () => {
-      state.showAll = true;
-      renderAll();
-    });
-
-    searchInput.addEventListener('input', (e) => {
-      state.search = e.target.value;
-      clearSearchBtn.classList.toggle('hidden', !state.search);
-      renderAll();
-    });
-
-    clearSearchBtn.addEventListener('click', () => {
-      state.search = '';
-      searchInput.value = '';
-      clearSearchBtn.classList.add('hidden');
-      searchInput.focus();
-      renderAll();
-    });
-
-    resetAllBtn.addEventListener('click', resetAllFilters);
-    emptyResetBtn.addEventListener('click', resetAllFilters);
-
-    closeProfileBtn.addEventListener('click', () => closeProfile(true));
-    backToListBtn.addEventListener('click', () => closeProfile(true));
-    prevProfileBtn.addEventListener('click', () => navigateProfile(-1));
-    nextProfileBtn.addEventListener('click', () => navigateProfile(1));
-    copyLinkBtn.addEventListener('click', copyCurrentProfileLink);
-    unlockSecretBtn.addEventListener('click', openLoginModal);
-
-    profileOverlay.addEventListener('click', (e) => {
-      if (e.target === profileOverlay) closeProfile(true);
-    });
-
-    loginBtn.addEventListener('click', openLoginModal);
-    closeLoginModalBtn.addEventListener('click', closeLoginModal);
-    toggleAuthModeBtn.addEventListener('click', () => {
-      setAuthMode(state.authMode === 'login' ? 'register' : 'login');
-    });
-    loginModalOverlay.addEventListener('click', (e) => {
-      if (e.target === loginModalOverlay) closeLoginModal();
-    });
-
-    document.addEventListener('keydown', (e) => {
-      if (!loginModalOverlay.classList.contains('hidden')) {
-        if (e.key === 'Escape') closeLoginModal();
-        return;
-      }
-      if (!profileOverlay.classList.contains('hidden')) {
-        if (e.key === 'Escape') closeProfile(true);
-        if (e.key === 'ArrowLeft') navigateProfile(-1);
-        if (e.key === 'ArrowRight') navigateProfile(1);
-      }
-    });
-
-    window.addEventListener('hashchange', handleHashOpen);
-
-    // 初始化
-    renderAll();
-    handleHashOpen();
-  </script>
+/* ---------- 啟動 ---------- */
+render(); routeHash(); pullChars(true).then(routeHash);
+</script>
 </body>
 </html>
