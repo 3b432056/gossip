@@ -94,6 +94,17 @@ th{background:var(--cyan)}
 @media(max-width:600px){.fl{grid-template-columns:1fr}}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--lime);padding:10px 18px;border:2px solid var(--lime);z-index:99;display:none;max-width:90vw}
 .hide{display:none!important}
+.act{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cms{margin-top:8px;border-top:2px dashed var(--line);padding-top:8px}
+.cm{border:2px solid var(--line);background:#fff;padding:6px 8px;margin-bottom:6px}
+.cm .who{font-weight:800;font-size:13px}.cm .tm{font-size:11px;color:var(--mute);margin-left:6px}
+.cm p{margin:4px 0 0;white-space:pre-wrap;word-break:break-word}
+.cmf{display:flex;gap:6px;align-items:flex-end}.cmf textarea{flex:1}
+.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;border:2px solid var(--line);background:var(--lime);font-weight:800;object-fit:cover;vertical-align:middle;overflow:hidden;flex:none}
+.cm .hd{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#cropCv{touch-action:none;cursor:grab;border:2px solid var(--line);background:#fff;max-width:100%;display:block;margin:0 auto}
+.deed.focus{box-shadow:0 0 0 4px var(--pink)}
+.linkrow{display:flex;gap:8px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
 .dl{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}
 .dl input{width:auto;flex:1 1 110px}
 .dl span{font-weight:800}
@@ -108,6 +119,7 @@ th{background:var(--cyan)}
     <div class="auth">
       <span id="who" class="hint">未登入（僅可看公開內容）</span>
       <span id="roleTag" class="role g hide"></span>
+      <button class="btn cy hide" id="meBtn">👤 我的帳戶</button>
       <button class="btn li hide" id="adminBtn">⚙ 後台</button>
       <button class="btn cy" id="loginBtn">Google 登入</button>
       <button class="btn hide" id="logoutBtn">登出</button>
@@ -161,6 +173,24 @@ th{background:var(--cyan)}
 <!-- Profile modal -->
 <div class="mask" id="pfMask"><div class="modal" id="pf"></div></div>
 
+<!-- Me modal -->
+<div class="mask" id="meMask"><div class="modal wide">
+  <button class="btn sm x" id="meClose">✕</button>
+  <h2 style="margin:0 0 4px">我的帳戶</h2>
+  <div class="hint" id="meInfo"></div>
+  <div style="display:flex;gap:14px;align-items:center;margin-top:14px;flex-wrap:wrap">
+    <div id="meAv"></div>
+    <div><button class="btn sm cy" id="meAvPick">上傳頭像</button> <button class="btn sm" id="meAvDel">移除頭像</button>
+      <div class="hint" style="margin-top:6px">選好圖片後可自行拖曳、縮放並裁切成圓形。</div></div>
+    <input type="file" id="avFile" accept="image/*" class="hide">
+  </div>
+  <div class="field" style="margin-top:14px"><label>暱稱（最多 20 字）</label>
+    <div style="display:flex;gap:8px"><input type="text" id="meNick" maxlength="20"><button class="btn li" id="meSave" style="white-space:nowrap">儲存</button></div>
+    <div class="hint" style="margin-top:6px">管理員的白名單會同步看到這個暱稱，你過去留言的名稱也會一起更新。</div></div>
+  <div class="sec"><h4 id="meCmT">我的留言</h4><div id="meCm"></div></div>
+  <div class="sec"><h4 id="meLkT">我的按讚</h4><div id="meLk"></div></div>
+</div></div>
+
 <!-- Admin modal -->
 <div class="mask" id="adMask"><div class="modal wide">
   <button class="btn sm x" id="adClose">✕</button>
@@ -197,13 +227,13 @@ th{background:var(--cyan)}
   <div id="tab-wl" class="hide">
     <div class="fl">
       <div class="field"><label>Gmail</label><input type="email" id="wEmail" placeholder="name@gmail.com"></div>
-      <div class="field"><label>稱呼</label><input type="text" id="wName"></div>
+      <div class="field"><label>暱稱（成員可自行修改）</label><input type="text" id="wName"></div>
     </div>
     <div style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap">
       <select id="wRole" style="width:auto"><option value="member">member</option><option value="admin">admin</option></select>
       <button class="btn li" id="wAdd">新增／更新</button>
     </div>
-    <div style="overflow:auto"><table><thead><tr><th>Email</th><th>稱呼</th><th>角色</th><th></th></tr></thead><tbody id="wBody"></tbody></table></div>
+    <div style="overflow:auto"><table><thead><tr><th>Email</th><th>暱稱</th><th>角色</th><th></th></tr></thead><tbody id="wBody"></tbody></table></div>
   </div>
   <div id="tab-data" class="hide">
     <p>將內建的 50 位同學一鍵寫入 Firestore <code>characters</code> 集合（同編號會覆蓋）。</p>
@@ -216,6 +246,13 @@ th{background:var(--cyan)}
 <div class="mask" id="cfMask" style="z-index:90"><div class="modal" style="width:min(480px,100%)">
   <h3 id="cfT" style="margin:0 0 10px"></h3><div id="cfB" style="word-break:break-word"></div>
   <div class="nav"><button class="btn" id="cfNo">取消</button><button class="btn pk" id="cfYes">確定</button></div>
+</div></div>
+<div class="mask" id="cropMask" style="z-index:85"><div class="modal" style="width:min(360px,100%)">
+  <h3 style="margin:0 0 8px">裁切頭像</h3>
+  <canvas id="cropCv" width="280" height="280"></canvas>
+  <div class="field" style="margin-top:10px"><label>縮放</label><input type="range" id="cropZoom" min="1" max="4" step="0.01" value="1" style="width:100%"></div>
+  <div class="hint">在圖片上拖曳可移動位置。</div>
+  <div class="nav"><button class="btn" id="cropNo">取消</button><button class="btn pk" id="cropYes">使用這張</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
 
@@ -245,7 +282,7 @@ const $ = id => document.getElementById(id);
 function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",2800)}
 
 /* ---------- 狀態 ---------- */
-const S = { dm:"", dn:14, from:"", to:"", gender:"", ident:"", q:"", showAll:false, user:null, role:null, deeds:[], cur:null, order:[] };
+const S = { avatar:"", nick:"", uid:null, comments:[], likes:[], open:new Set(), focusDeed:null, dm:"", dn:14, from:"", to:"", gender:"", ident:"", q:"", showAll:false, user:null, role:null, deeds:[], cur:null, order:[] };
 const isMember = () => S.role==="member" || S.role==="admin";
 const isAdmin = () => S.role==="admin";
 
@@ -386,6 +423,8 @@ function renderProfile(){
   const mine = S.deeds.filter(d=>(d.involved||[]).some(x=>x.charId===c.i)).sort((a,b)=>deedDate(b).localeCompare(deedDate(a)));
   const rel = new Map();
   mine.forEach(d=>(d.involved||[]).forEach(x=>{if(x.charId!==c.i) rel.set(x.charId,(rel.get(x.charId)||0)+1)}));
+  const st=$("pf").scrollTop, drafts={};
+  $("pf").querySelectorAll("textarea[id^=cmt-],select[id^=cmv-]").forEach(x=>{if(x.value)drafts[x.id]=x.value});
   $("pf").innerHTML = `
     <button class="btn sm x" data-a="close">✕</button>
     <div class="no hint" style="font-family:monospace;font-weight:800">#${pad(c.i)}</div>
@@ -393,23 +432,146 @@ function renderProfile(){
     <div class="sec"><h4>基本事蹟</h4><div class="deed"><p>${esc(c.d||"暫無")}</p></div></div>
     <div class="sec"><h4>瓜條（${mine.length}）</h4>
       ${mine.map(d=>{const me=(d.involved||[]).find(x=>x.charId===c.i);return `
-        <div class="deed"><div class="meta">
+        <div class="deed${S.focusDeed===d.id?" focus":""}" id="deed-${d.id}"><div class="meta">
           <span class="date">${esc(deedDate(d)||"未註明日期")}</span>
           <span class="vis ${d.visibility}">${d.visibility==="member"?"會員限定":"公開"}</span>
           ${me?`<span class="b">${esc(me.role)}</span>`:""}
           ${(d.involved||[]).filter(x=>x.charId!==c.i).map(x=>`<span class="b">${esc(byI(x.charId)?.t||x.charId)}・${esc(x.role)}</span>`).join("")}
-        </div>${d.title?`<h5>${esc(d.title)}</h5>`:""}<p>${esc(d.text)}</p></div>`}).join("") || `<div class="hint">目前沒有可顯示的公開瓜條</div>`}
+        </div>${d.title?`<h5>${esc(d.title)}</h5>`:""}<p>${esc(d.text)}</p>${socialHtml(d)}</div>`}).join("") || `<div class="hint">目前沒有可顯示的公開瓜條</div>`}
       ${isMember()?"":`<div class="lock">🔒 登入白名單帳號可解鎖會員限定瓜條</div>`}
     </div>
     <div class="sec"><h4>人物關係網</h4>
       <div class="rel">${rel.size?`同事件出現過：<br>${[...rel].map(([k,n])=>`<span class="chip" data-go="${k}">${esc(byI(k)?.t||k)} ×${n}</span>`).join("")}<br><br>`:""}🕸 關係連線圖（敬請期待）</div>
     </div>
     <div class="nav"><button class="btn" data-a="prev">← 上一位</button><button class="btn" data-a="next">下一位 →</button></div>`;
+  Object.entries(drafts).forEach(([k,v])=>{const x=document.getElementById(k);if(x)x.value=v});
+  if(!S.focusDeed)$("pf").scrollTop=st;
+  if(S.focusDeed){const el=document.getElementById("deed-"+S.focusDeed);if(el){el.scrollIntoView({block:"center"});}S.focusDeed=null}
 }
+/* ---------- 按讚／留言（僅白名單會員） ---------- */
+const fmtTime=c=>{if(!c?.seconds)return "剛剛";const d=new Date(c.seconds*1000);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`};
+const likeId=id=>id+"__"+S.uid;
+/* 頭像與個人資料（公開可讀，僅含暱稱與頭像） */
+const PROF={};
+async function getProfile(uid){
+  if(!uid)return null; if(uid in PROF)return PROF[uid];
+  try{const s=await getDoc(doc(db,"profiles",uid));PROF[uid]=s.exists()?s.data():null}catch(e){PROF[uid]=null}
+  return PROF[uid];
+}
+const safeAv=a=>typeof a==="string"&&a.startsWith("data:image/")?a:"";
+function avHtml(p,size=28){
+  const a=safeAv(p?.avatar),n=String(p?.nickname||"?").trim();
+  return a?`<img class="av" style="width:${size}px;height:${size}px" src="${esc(a)}" alt="">`
+          :`<span class="av" style="width:${size}px;height:${size}px;font-size:${Math.round(size*.5)}px">${esc([...n][0]||"?")}</span>`;
+}
+function cmHtml(c){
+  const vis=c.visibility||"member";
+  return `<div class="cm"><div class="hd">${avHtml({nickname:c.authorName,avatar:PROF[c.authorUid]?.avatar},24)}<span class="who">${esc(c.authorName||"會員")}</span><span class="tm">${fmtTime(c.createdAt)}</span><span class="vis ${vis}">${visTxt(vis)}</span>
+    ${(isMember()&&(c.authorUid===S.uid||isAdmin()))?`<button class="btn sm" style="margin-left:auto;padding:0 8px" data-cmdel="${c.id}">刪除</button>`:""}</div><p>${esc(c.text)}</p></div>`;
+}
+function socialHtml(d){
+  const member=isMember();
+  const lk=S.likes.filter(x=>x.deedId===d.id), liked=member&&lk.some(x=>x.uid===S.uid);
+  const cms=S.comments.filter(x=>x.deedId===d.id&&(member||x.visibility==="public")).sort((a,b)=>(a.createdAt?.seconds||0)-(b.createdAt?.seconds||0));
+  const open=S.open.has(d.id);
+  const likeBtn=member?`<button class="btn sm ${liked?"pk":""}" data-like="${d.id}">${liked?"♥":"♡"} 讚 ${lk.length}</button>`:`<button class="btn sm" data-lock="1">♡ 按讚</button>`;
+  const hint=member?"按讚僅會員可見・留言可選公開或會員限定":"🔒 按讚與會員限定留言僅限白名單會員";
+  const composer=member?`<div class="cmf"><textarea rows="2" maxlength="500" id="cmt-${d.id}" placeholder="寫下留言（最多 500 字）"></textarea>
+        <div style="display:grid;gap:6px"><select id="cmv-${d.id}" ${d.visibility==="member"?"disabled":""}><option value="member">會員限定</option>${d.visibility==="public"?`<option value="public">公開</option>`:""}</select>
+        <button class="btn sm cy" data-cmsend="${d.id}">送出</button></div></div>`
+    :`<button class="btn sm" data-lock="1">✏ 寫留言</button>`;
+  return `<div class="act">${likeBtn}<button class="btn sm ${open?"li":""}" data-cm="${d.id}">💬 留言 ${cms.length}</button><span class="hint">${hint}</span></div>
+    ${open?`<div class="cms">${cms.map(cmHtml).join("")||`<div class="hint" style="margin-bottom:6px">還沒有留言</div>`}${composer}</div>`:""}`;
+}
+async function loadSocial(){
+  try{
+    if(isMember()){
+      const [c,l]=await Promise.all([getDocs(collection(db,"comments")),getDocs(collection(db,"likes"))]);
+      S.comments=c.docs.map(d=>({id:d.id,...d.data()}));S.likes=l.docs.map(d=>({id:d.id,...d.data()}));
+    }else{
+      const c=await getDocs(query(collection(db,"comments"),where("visibility","==","public")));
+      S.comments=c.docs.map(d=>({id:d.id,...d.data()}));S.likes=[];
+    }
+    await Promise.all([...new Set(S.comments.map(c=>c.authorUid))].map(getProfile));
+  }catch(e){console.error(e);S.comments=[];S.likes=[];if(isMember())toast("讀取留言／按讚失敗："+e.code)}
+  if(S.cur!=null)renderProfile(); if($("meMask").classList.contains("on"))renderMe();
+}
+async function toggleLike(deedId){
+  if(!isMember())return notice(LOCK_MSG);
+  const id=likeId(deedId),has=S.likes.some(x=>x.id===id);
+  try{
+    if(has){await deleteDoc(doc(db,"likes",id))}
+    else{await setDoc(doc(db,"likes",id),{deedId,uid:S.uid,createdAt:serverTimestamp()})}
+    await loadSocial();
+  }catch(e){toast("失敗："+(e.code||e.message))}
+}
+async function sendComment(deedId){
+  const ta=document.getElementById("cmt-"+deedId),text=(ta?.value||"").trim();
+  if(!text)return toast("請輸入留言");
+  if(!isMember())return notice(LOCK_MSG);
+  try{
+    const d=S.deeds.find(x=>x.id===deedId); if(!d)return toast("找不到這則瓜條");
+    const vis=d.visibility==="member"?"member":($("cmv-"+deedId)?.value==="public"?"public":"member");
+    await addDoc(collection(db,"comments"),{deedId,text,visibility:vis,authorUid:S.uid,authorName:myName().slice(0,20),createdAt:serverTimestamp()});
+    ta.value="";const vs=$("cmv-"+deedId);if(vs&&!vs.disabled)vs.value="member";
+    toast("已留言");await loadSocial();
+  }catch(e){toast("失敗："+(e.code||e.message))}
+}
+async function delComment(id){
+  const c=S.comments.find(x=>x.id===id);if(!c)return;
+  if(!await ask("刪除這則留言？",`<div class="cm"><span class="who">${esc(c.authorName)}</span><p>${esc(c.text)}</p></div>`,"刪除"))return;
+  try{await deleteDoc(doc(db,"comments",id));toast("已刪除");await loadSocial()}catch(e){toast("失敗："+(e.code||e.message))}
+}
+function openDeed(deedId){
+  const d=S.deeds.find(x=>x.id===deedId);if(!d||!(d.involved||[]).length)return toast("找不到這則瓜條（可能已刪除）");
+  $("meMask").classList.remove("on");S.focusDeed=deedId;S.open.add(deedId);openProfile(d.involved[0].charId);
+}
+/* ---------- 我的帳戶 ---------- */
+function renderMe(){
+  $("meInfo").textContent=`${S.user.email}　・　${S.role==="admin"?"管理員":"會員"}`;
+  if(document.activeElement!==$("meNick"))$("meNick").value=S.nick||"";
+  const mc=S.comments.filter(x=>x.authorUid===S.uid).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+  const ml=S.likes.filter(x=>x.uid===S.uid).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+  const dl=id=>S.deeds.find(d=>d.id===id);
+  const head=id=>{const d=dl(id);return d?`<b>${esc(d.title||"（無標題）")}</b> <span class="date">${esc(deedDate(d))}</span> <span class="vis ${d.visibility}">${visTxt(d.visibility)}</span>`:`<span class="hint">（瓜條已刪除）</span>`};
+  $("meAv").innerHTML=avHtml({nickname:myName(),avatar:S.avatar},64);
+  $("meCmT").textContent=`我的留言（${mc.length}）`;$("meLkT").textContent=`我的按讚（${ml.length}）`;
+  $("meCm").innerHTML=mc.map(c=>`<div class="deed"><div class="linkrow"><div>${head(c.deedId)}</div><div style="display:flex;gap:6px">
+    ${dl(c.deedId)?`<button class="btn sm cy" data-open="${c.deedId}">查看瓜條</button>`:""}<button class="btn sm pk" data-mdel="${c.id}">刪除</button></div></div>
+    <p style="margin-top:6px">💬 ${esc(c.text)}</p><div class="hint">${fmtTime(c.createdAt)}　<span class="vis ${c.visibility||"member"}">${visTxt(c.visibility||"member")}</span></div></div>`).join("")||`<div class="hint">還沒有留言過</div>`;
+  $("meLk").innerHTML=ml.map(l=>`<div class="deed"><div class="linkrow"><div>${head(l.deedId)}</div><div style="display:flex;gap:6px">
+    ${dl(l.deedId)?`<button class="btn sm cy" data-open="${l.deedId}">查看瓜條</button>`:""}<button class="btn sm" data-unlike="${l.deedId}">取消讚</button></div></div></div>`).join("")||`<div class="hint">還沒有按過讚</div>`;
+}
+$("meBtn").onclick=()=>{$("meMask").classList.add("on");renderMe()};
+$("meClose").onclick=()=>$("meMask").classList.remove("on");
+$("meMask").addEventListener("click",async e=>{
+  if(e.target.id==="meMask")return $("meMask").classList.remove("on");
+  const t=e.target.dataset;
+  if(t.open)openDeed(t.open); else if(t.mdel)await delComment(t.mdel); else if(t.unlike)await toggleLike(t.unlike);
+});
+$("meSave").onclick=async()=>{
+  const nick=$("meNick").value.trim();
+  if(!nick)return toast("暱稱不能是空的"); if(nick.length>20)return toast("暱稱最多 20 字");
+  try{
+    await setDoc(doc(db,"allowed_emails",S.user.email.toLowerCase()),{name:nick},{merge:true});
+    S.nick=nick;
+    await setDoc(doc(db,"profiles",S.uid),{nickname:nick,updatedAt:serverTimestamp()},{merge:true});
+    PROF[S.uid]={...(PROF[S.uid]||{}),nickname:nick};
+    const mine=S.comments.filter(c=>c.authorUid===S.uid);
+    for(let i=0;i<mine.length;i+=400){const b=writeBatch(db);mine.slice(i,i+400).forEach(c=>b.update(doc(db,"comments",c.id),{authorName:nick}));await b.commit()}
+    updateWho();toast("暱稱已更新");await loadSocial();
+  }catch(e){toast("失敗："+(e.code||e.message))}
+};
 $("pf").addEventListener("click",e=>{
   const a=e.target.closest("[data-a]")?.dataset.a;
   if(a==="close")closeProfile(); if(a==="prev")stepProfile(-1); if(a==="next")stepProfile(1);
   const g=e.target.closest("[data-go]"); if(g)openProfile(+g.dataset.go);
+  const t=e.target.closest("button")?.dataset||{};
+  if(t.lock)return notice(LOCK_MSG);
+  if(t.like)toggleLike(t.like);
+  if(t.cm){S.open.has(t.cm)?S.open.delete(t.cm):S.open.add(t.cm);renderProfile()}
+  if(t.cmsend)sendComment(t.cmsend);
+  if(t.cmdel)delComment(t.cmdel);
 });
 $("pfMask").addEventListener("click",e=>{if(e.target.id==="pfMask")closeProfile()});
 document.addEventListener("keydown",e=>{
@@ -423,23 +585,99 @@ function routeHash(){
 window.addEventListener("hashchange",routeHash);
 
 /* ---------- 登入 ---------- */
+const myName=()=>S.nick||S.user?.displayName||(S.user?.email||"").split("@")[0];
+function updateWho(){
+  $("who").textContent=S.user?myName():"未登入（僅可看公開內容）";
+  $("meBtn").innerHTML=avHtml({nickname:myName(),avatar:S.avatar},22)+" 我的帳戶";
+}
 $("loginBtn").onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){toast("登入失敗："+(e.code||e.message))}};
 $("logoutBtn").onclick=()=>signOut(auth);
 onAuthStateChanged(auth,async u=>{
-  S.user=u; S.role=null;
+  S.user=u; S.role=null; S.nick=""; S.avatar=""; S.uid=u?u.uid:null; S.comments=[]; S.likes=[];
   if(u){
-    try{const s=await getDoc(doc(db,"allowed_emails",u.email.toLowerCase())); if(s.exists()) S.role=s.data().role||"member"}catch(e){console.error(e)}
+    try{const s=await getDoc(doc(db,"allowed_emails",u.email.toLowerCase())); if(s.exists()){S.role=s.data().role||"member";S.nick=(s.data().name||"").trim()}}catch(e){console.error(e)}
+  }
+  if(u&&isMember()){
+    try{
+      const ps=await getDoc(doc(db,"profiles",u.uid)); const pr=ps.exists()?ps.data():null;
+      S.avatar=safeAv(pr?.avatar);
+      if(!S.nick&&pr?.nickname)S.nick=pr.nickname;
+      PROF[u.uid]={nickname:myName(),avatar:S.avatar};
+      if(!pr||pr.nickname!==myName())await setDoc(doc(db,"profiles",u.uid),{nickname:myName(),updatedAt:serverTimestamp()},{merge:true});
+    }catch(e){console.error(e)}
   }
   $("loginBtn").classList.toggle("hide",!!u);
   $("logoutBtn").classList.toggle("hide",!u);
   $("adminBtn").classList.toggle("hide",!isAdmin());
+  $("meBtn").classList.toggle("hide",!isMember());
   const rt=$("roleTag");
   rt.classList.toggle("hide",!u);
   rt.className="role "+(S.role==="admin"?"":S.role==="member"?"m":"g")+(u?"":" hide");
   rt.textContent=S.role==="admin"?"ADMIN":S.role==="member"?"MEMBER":"未在白名單";
-  $("who").textContent=u?(u.displayName||u.email):"未登入（僅可看公開內容）";
+  updateWho();
   await loadDeeds();
+  await loadSocial();
 });
+
+/* ---------- 頭像：上傳、裁切 ---------- */
+let CR=null;
+$("meAvPick").onclick=()=>$("avFile").click();
+$("avFile").addEventListener("change",e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  if(!/^image\//.test(f.type))return toast("請選擇圖片檔");
+  const img=new Image(),url=URL.createObjectURL(f);
+  img.onload=()=>{URL.revokeObjectURL(url);openCrop(img)};
+  img.onerror=()=>toast("無法讀取這張圖片");img.src=url;
+});
+function openCrop(img){
+  const V=280,base=Math.max(V/img.width,V/img.height);
+  CR={img,V,base,zoom:1,ox:(V-img.width*base)/2,oy:(V-img.height*base)/2,drag:null};
+  $("cropZoom").value=1;$("cropMask").classList.add("on");drawCrop();
+}
+function clampCrop(){const s=CR.base*CR.zoom,w=CR.img.width*s,h=CR.img.height*s;CR.ox=Math.min(0,Math.max(CR.V-w,CR.ox));CR.oy=Math.min(0,Math.max(CR.V-h,CR.oy))}
+function drawCrop(){
+  clampCrop();const c=$("cropCv").getContext("2d"),V=CR.V,s=CR.base*CR.zoom;
+  c.clearRect(0,0,V,V);c.drawImage(CR.img,CR.ox,CR.oy,CR.img.width*s,CR.img.height*s);
+  c.save();c.fillStyle="rgba(42,58,51,.55)";c.beginPath();c.rect(0,0,V,V);c.arc(V/2,V/2,V/2-4,0,Math.PI*2,true);c.fill("evenodd");c.restore();
+  c.strokeStyle="#fff";c.lineWidth=2;c.beginPath();c.arc(V/2,V/2,V/2-4,0,Math.PI*2);c.stroke();
+}
+function setZoom(z){
+  const V=CR.V,sOld=CR.base*CR.zoom,px=(V/2-CR.ox)/sOld,py=(V/2-CR.oy)/sOld;
+  CR.zoom=Math.min(4,Math.max(1,z));const sNew=CR.base*CR.zoom;CR.ox=V/2-px*sNew;CR.oy=V/2-py*sNew;
+  $("cropZoom").value=CR.zoom;drawCrop();
+}
+$("cropZoom").addEventListener("input",e=>CR&&setZoom(+e.target.value));
+const cv=$("cropCv");
+cv.addEventListener("pointerdown",e=>{if(!CR)return;cv.setPointerCapture(e.pointerId);CR.drag={x:e.clientX,y:e.clientY}});
+cv.addEventListener("pointermove",e=>{if(!CR||!CR.drag)return;const k=CR.V/cv.getBoundingClientRect().width;
+  CR.ox+=(e.clientX-CR.drag.x)*k;CR.oy+=(e.clientY-CR.drag.y)*k;CR.drag={x:e.clientX,y:e.clientY};drawCrop()});
+const endDrag=()=>{if(CR)CR.drag=null};
+cv.addEventListener("pointerup",endDrag);cv.addEventListener("pointercancel",endDrag);
+cv.addEventListener("wheel",e=>{if(!CR)return;e.preventDefault();setZoom(CR.zoom*(e.deltaY<0?1.08:1/1.08))},{passive:false});
+$("cropNo").onclick=()=>{CR=null;$("cropMask").classList.remove("on")};
+function cropExport(){
+  const out=document.createElement("canvas");out.width=out.height=200;const c=out.getContext("2d");
+  const f=200/(CR.V-8),s=CR.base*CR.zoom;
+  c.fillStyle="#fff";c.fillRect(0,0,200,200);
+  c.drawImage(CR.img,(CR.ox-4)*f,(CR.oy-4)*f,CR.img.width*s*f,CR.img.height*s*f);
+  let q=.85,url=out.toDataURL("image/jpeg",q);
+  while(url.length>55000&&q>.4){q-=.1;url=out.toDataURL("image/jpeg",q)}
+  return url;
+}
+async function saveAvatar(url){
+  await setDoc(doc(db,"profiles",S.uid),{nickname:myName(),avatar:url,updatedAt:serverTimestamp()},{merge:true});
+  S.avatar=url;PROF[S.uid]={nickname:myName(),avatar:url};updateWho();renderMe();
+  if(S.cur!=null)renderProfile();
+}
+$("cropYes").onclick=async()=>{
+  if(!CR)return;const url=cropExport();
+  try{await saveAvatar(url);CR=null;$("cropMask").classList.remove("on");toast("頭像已更新")}catch(e){toast("失敗："+(e.code||e.message))}
+};
+$("meAvDel").onclick=async()=>{
+  if(!S.avatar)return toast("目前沒有頭像");
+  if(!await ask("移除頭像？","<p style=\"margin:0\">移除後會改顯示暱稱的第一個字。</p>","移除"))return;
+  try{await saveAvatar("");toast("已移除")}catch(e){toast("失敗："+(e.code||e.message))}
+};
 
 /* ---------- 後台 ---------- */
 let inv=[];
@@ -462,26 +700,28 @@ $("dAdd").onclick=()=>{const id=+$("dPick").value;if(!inv.some(x=>x.charId===id)
 $("dInv").addEventListener("change",e=>{if(e.target.dataset.k!=null)inv[+e.target.dataset.k].role=e.target.value});
 $("dInv").addEventListener("click",e=>{const r=e.target.dataset.rm;if(r!=null){inv.splice(+r,1);renderInv()}});
 /* 確認視窗（Promise） */
-function ask(title,bodyHtml,yes="確定"){
+function ask(title,bodyHtml,yes="確定",noCancel=false){
   return new Promise(res=>{
-    $("cfT").textContent=title;$("cfB").innerHTML=bodyHtml;$("cfYes").textContent=yes;$("cfMask").classList.add("on");
+    $("cfT").textContent=title;$("cfB").innerHTML=bodyHtml;$("cfYes").textContent=yes;$("cfNo").classList.toggle("hide",!!noCancel);$("cfMask").classList.add("on");
     const done=v=>{$("cfMask").classList.remove("on");$("cfYes").onclick=$("cfNo").onclick=null;res(v)};
     $("cfYes").onclick=()=>done(true);$("cfNo").onclick=()=>done(false);
   });
 }
+const notice=msg=>ask("提示",`<p style="margin:0;font-weight:700">${esc(msg)}</p>`,"知道了",true);
+const LOCK_MSG="此為白名單用戶限定功能。";
 const visTxt=v=>v==="member"?"會員限定":"公開";
 const invTxt=a=>(a||[]).map(x=>esc(byI(x.charId)?.t||x.charId)+"・"+esc(x.role)).join("、")||"（無）";
 const deedSummary=d=>`<div class="deed" style="margin:0"><div class="meta"><span class="date">${esc(d.eventDate||d.date||"")}</span><span class="vis ${d.visibility}">${visTxt(d.visibility)}</span></div>
   <h5>${esc(d.title||"（無標題）")}</h5><div class="hint">參與：${invTxt(d.involved)}</div></div>`;
 
 /* 新增／編輯 */
-let editId=null;
+let editId=null,editPrevVis=null;
 function resetForm(){
-  editId=null;$("dTitle").value="";$("dText").value="";$("dDate").value=today();$("dVis").value="public";inv=[];renderInv();
+  editId=null;editPrevVis=null;$("dTitle").value="";$("dText").value="";$("dDate").value=today();$("dVis").value="public";inv=[];renderInv();
   $("dEditBar").classList.add("hide");$("dCancel").classList.add("hide");$("dSave").textContent="發布瓜條";
 }
 function startEdit(d){
-  editId=d.id;$("dTitle").value=d.title||"";$("dText").value=d.text||"";$("dDate").value=deedDate(d)||today();
+  editId=d.id;editPrevVis=d.visibility;$("dTitle").value=d.title||"";$("dText").value=d.text||"";$("dDate").value=deedDate(d)||today();
   $("dVis").value=d.visibility;inv=(d.involved||[]).map(x=>({charId:x.charId,role:x.role}));renderInv();
   $("dEditName").textContent=d.title||"（無標題）";$("dEditBar").classList.remove("hide");$("dCancel").classList.remove("hide");
   $("dSave").textContent="儲存修改";
@@ -492,12 +732,14 @@ $("dSave").onclick=async()=>{
   const title=$("dTitle").value.trim(); if(!title)return toast("請輸入標題");
   const text=$("dText").value.trim(); if(!text)return toast("請輸入內容"); if(!inv.length)return toast("請至少加入一位同學");
   const data={title,text,eventDate:$("dDate").value||today(),visibility:$("dVis").value,involved:inv.map(x=>({charId:x.charId,role:x.role})),involvedIds:inv.map(x=>x.charId)};
-  const warn=data.visibility==="public"?`<p class="lock">此瓜條為「公開」，未登入的人也看得到。</p>`:"";
+  const warn=(data.visibility==="public"?`<p class="lock">此瓜條為「公開」，未登入的人也看得到。</p>`:"")
+    +(editId&&editPrevVis==="public"&&data.visibility==="member"?`<p class="lock">改為會員限定後，這則瓜條下原本「公開」的留言也會一併改為會員限定。</p>`:"");
   const ok=await ask(editId?"確認儲存修改？":"確認發布瓜條？",deedSummary(data)+warn,editId?"儲存修改":"發布");
   if(!ok)return;
   try{
     if(editId){
       await setDoc(doc(db,"deeds",editId),{...data,updatedAt:serverTimestamp(),updatedBy:S.user.email.toLowerCase()},{merge:true});
+      if(editPrevVis==="public"&&data.visibility==="member")await downgradeComments(editId);
       toast("已儲存修改");
     }else{
       await addDoc(collection(db,"deeds"),{...data,createdAt:serverTimestamp(),createdBy:S.user.email.toLowerCase()});
@@ -507,6 +749,10 @@ $("dSave").onclick=async()=>{
   }catch(e){toast("失敗："+(e.code||e.message))}
 };
 
+async function downgradeComments(deedId){
+  const s=await getDocs(query(collection(db,"comments"),where("deedId","==",deedId),where("visibility","==","public")));
+  for(let i=0;i<s.docs.length;i+=400){const b=writeBatch(db);s.docs.slice(i,i+400).forEach(x=>b.update(doc(db,"comments",x.id),{visibility:"member"}));await b.commit()}
+}
 /* 瓜條管理 */
 let ADM=[];
 async function loadAllDeedsAdmin(){
@@ -550,12 +796,17 @@ $("deedAdmin").addEventListener("click",async e=>{
   try{
     if(t.ed){startEdit(d);return}
     if(t.del){
-      if(!await ask("確定刪除這則瓜條？",deedSummary({...d,date:deedDate(d)})+`<p class="lock">刪除後無法復原。</p>`,"刪除"))return;
-      await deleteDoc(doc(db,"deeds",d.id));toast("已刪除");
+      if(!await ask("確定刪除這則瓜條？",deedSummary({...d,date:deedDate(d)})+`<p class="lock">刪除後無法復原，該瓜條的留言與按讚也會一併刪除。</p>`,"刪除"))return;
+      for(const col of ["comments","likes"]){
+        const s=await getDocs(query(collection(db,col),where("deedId","==",d.id)));
+        if(!s.empty){const b=writeBatch(db);s.docs.forEach(x=>b.delete(x.ref||doc(db,col,x.id)));await b.commit()}
+      }
+      await deleteDoc(doc(db,"deeds",d.id));toast("已刪除（含該瓜條的留言與按讚）");
     }else if(t.tg){
       const nv=d.visibility==="public"?"member":"public";
-      if(!await ask("確認變更可見度？",deedSummary({...d,date:deedDate(d)})+`<p>${visTxt(d.visibility)} → <b>${visTxt(nv)}</b></p>`+(nv==="public"?`<p class="lock">改為公開後，未登入的人也看得到。</p>`:""),"確認變更"))return;
-      await setDoc(doc(db,"deeds",d.id),{visibility:nv,updatedAt:serverTimestamp(),updatedBy:S.user.email.toLowerCase()},{merge:true});toast("已更新");
+      if(!await ask("確認變更可見度？",deedSummary({...d,date:deedDate(d)})+`<p>${visTxt(d.visibility)} → <b>${visTxt(nv)}</b></p>`+(nv==="public"?`<p class="lock">改為公開後，未登入的人也看得到。</p>`:`<p class="lock">原本「公開」的留言也會一併改為會員限定。</p>`),"確認變更"))return;
+      await setDoc(doc(db,"deeds",d.id),{visibility:nv,updatedAt:serverTimestamp(),updatedBy:S.user.email.toLowerCase()},{merge:true});
+      if(nv==="member")await downgradeComments(d.id);toast("已更新");
     }else return;
     await renderDeedAdmin();await loadDeeds();
   }catch(err){toast("失敗："+(err.code||err.message))}
