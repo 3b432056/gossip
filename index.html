@@ -211,12 +211,11 @@ th{background:var(--cyan)}
   <h2 style="margin:0">後台管理</h2>
   <div class="tabs" id="adTabs">
     <button class="btn sm on" data-t="deed">新增瓜條</button>
-    <button class="btn sm" data-t="deedList">瓜條管理</button>
     <button class="btn sm" data-t="wl">白名單</button>
     <button class="btn sm" data-t="data">同學資料</button>
   </div>
   <div id="tab-deed">
-    <div id="dEditBar" class="hide lock" style="margin-bottom:10px">✏ 編輯中：<b id="dEditName"></b>（儲存前不會影響原本內容）</div>
+    <div class="hint" style="margin-bottom:10px">編輯、改可見度、刪除瓜條：請到瓜條上按右上角的 ⚙（僅管理員看得到）。</div>
     <div class="field" style="margin-bottom:10px"><label>標題</label><input type="text" id="dTitle" maxlength="60" placeholder="一句話概括這條瓜"></div>
     <div class="field"><label>詳細內容</label><textarea id="dText" rows="4" placeholder="寫下瓜條…"></textarea></div>
     <div class="field" style="margin-top:10px"><label>配圖（最多 3 張，會自動壓縮）</label>
@@ -232,15 +231,7 @@ th{background:var(--cyan)}
     </div>
     <label class="hint" style="display:block;margin-top:10px">參與同學與事件身分</label>
     <div class="inv" id="dInv"></div>
-    <button class="btn pk" id="dSave">發布瓜條</button> <button class="btn hide" id="dCancel">取消編輯</button>
-  </div>
-  <div id="tab-deedList" class="hide">
-    <div class="fl" style="margin-bottom:8px">
-      <div class="field"><label>搜尋（標題 / 內容 / 同學 / 日期）</label><input type="text" id="daQ" placeholder="輸入關鍵字"></div>
-      <div class="field"><label>可見度</label><select id="daVis"><option value="">全部</option><option value="public">公開</option><option value="member">會員限定</option></select></div>
-    </div>
-    <div class="hint" id="daCount" style="margin-bottom:8px"></div>
-    <div id="deedAdmin"></div>
+    <button class="btn pk" id="dSave">發布瓜條</button>
   </div>
   <div id="tab-wl" class="hide">
     <div class="fl">
@@ -271,6 +262,26 @@ th{background:var(--cyan)}
   <div class="field" style="margin-top:10px"><label>縮放</label><input type="range" id="cropZoom" min="1" max="4" step="0.01" value="1" style="width:100%"></div>
   <div class="hint">在圖片上拖曳可移動位置。</div>
   <div class="nav"><button class="btn" id="cropNo">取消</button><button class="btn pk" id="cropYes">使用這張</button></div>
+</div></div>
+<div class="mask" id="edMask" style="z-index:80"><div class="modal">
+  <button class="btn sm x" id="edClose">✕</button>
+  <h3 style="margin:0 0 12px">⚙ 編輯瓜條</h3>
+  <div class="field" style="margin-bottom:10px"><label>標題</label><input type="text" id="eTitle" maxlength="60"></div>
+  <div class="field" style="margin-bottom:10px"><label>詳細內容</label><textarea id="eText" rows="6"></textarea></div>
+  <div class="fl" style="margin-bottom:10px">
+    <div class="field"><label>事件日期</label><input type="date" id="eDate"></div>
+    <div class="field"><label>可見度</label>
+      <select id="eVis"><option value="public">公開（public）</option><option value="member">會員限定（member）</option></select></div>
+  </div>
+  <div class="field" style="margin-bottom:10px"><label>參與同學與事件身分</label>
+    <div style="display:flex;gap:6px"><select id="ePickC"></select><button class="btn sm cy" type="button" id="eAddC">加入</button></div>
+    <div class="inv" id="eInv"></div></div>
+  <div class="field"><label>配圖（最多 3 張，可刪除舊圖或新增）</label>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn sm cy" type="button" id="ePick">＋ 選擇圖片</button><span class="hint" id="eHint"></span></div>
+    <input type="file" id="eFile" accept="image/*" multiple class="hide">
+    <div class="thumbs" id="eBox"></div></div>
+  <div class="nav"><button class="btn pk" id="eDel">🗑 刪除這則瓜條</button>
+    <div style="display:flex;gap:8px"><button class="btn" id="eNo">取消</button><button class="btn li" id="eSave">儲存修改</button></div></div>
 </div></div>
 <div class="mask" id="ntMask"><div class="modal">
   <button class="btn sm x" id="ntClose">✕</button>
@@ -380,11 +391,11 @@ function renderDeedList(list){
   const r=dateRange();
   box.innerHTML = `<div style="grid-column:1/-1" class="stat">🍉 ${r[0]==="0000-00-00"?"":r[0]} ～ ${r[1]==="9999-99-99"?"":r[1]}　共 ${ds.length} 條瓜${isMember()?"":"（僅公開）"}</div>` +
     ds.map(d=>`<div class="deed"><div class="meta"><span class="date">${esc(deedDate(d))}</span>
-      <span class="vis ${d.visibility}">${d.visibility==="member"?"會員限定":"公開"}</span></div>
+      <span class="vis ${d.visibility}">${d.visibility==="member"?"會員限定":"公開"}</span>${gearHtml(d)}</div>
       ${d.title?`<h5>${esc(d.title)}</h5>`:""}<p>${esc(d.text)}</p>
       ${imgsHtml(d)}<div style="margin-top:6px">${(d.involved||[]).map(x=>`<span class="chip" data-go="${x.charId}">${esc(byI(x.charId)?.t||x.charId)}・${esc(x.role)}</span>`).join("")}</div></div>`).join("");
 }
-$("deedList").addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)openProfile(+g.dataset.go)});
+$("deedList").addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)openProfile(+g.dataset.go);const x=e.target.closest("[data-gear]");if(x)openEdit(x.dataset.gear)});
 function syncDateUI(){
   $("dcDays").classList.toggle("hide",S.dm!=="days");
   $("dcRange").classList.toggle("hide",S.dm!=="range");
@@ -463,7 +474,7 @@ function renderProfile(){
           <span class="date">${esc(deedDate(d)||"未註明日期")}</span>
           <span class="vis ${d.visibility}">${d.visibility==="member"?"會員限定":"公開"}</span>
           ${me?`<span class="b">${esc(me.role)}</span>`:""}
-          ${(d.involved||[]).filter(x=>x.charId!==c.i).map(x=>`<span class="b">${esc(byI(x.charId)?.t||x.charId)}・${esc(x.role)}</span>`).join("")}
+          ${(d.involved||[]).filter(x=>x.charId!==c.i).map(x=>`<span class="b">${esc(byI(x.charId)?.t||x.charId)}・${esc(x.role)}</span>`).join("")}${gearHtml(d)}
         </div>${d.title?`<h5>${esc(d.title)}</h5>`:""}<p>${esc(d.text)}</p>${imgsHtml(d)}${socialHtml(d)}</div>`}).join("") || `<div class="hint">目前沒有可顯示的公開瓜條</div>`}
       ${isMember()?"":`<div class="lock">🔒 登入白名單帳號可解鎖會員限定瓜條</div>`}
     </div>
@@ -698,11 +709,12 @@ $("pf").addEventListener("click",e=>{
   if(t.cmsend)sendComment(t.cmsend);
   if(t.cmdel)delComment(t.cmdel);
   if(t.reply)startReply(t.reply);
+  if(t.gear)openEdit(t.gear);
   if(t.rpx){delete S.reply[t.rpx];renderProfile()}
 });
 $("pfMask").addEventListener("click",e=>{if(e.target.id==="pfMask")closeProfile()});
 document.addEventListener("keydown",e=>{
-  if(!$("pfMask").classList.contains("on")||$("lbMask").classList.contains("on")||e.target.matches("input,textarea,select"))return;
+  if(!$("pfMask").classList.contains("on")||$("lbMask").classList.contains("on")||$("edMask").classList.contains("on")||e.target.matches("input,textarea,select"))return;
   if(e.key==="Escape")closeProfile(); if(e.key==="ArrowLeft")stepProfile(-1); if(e.key==="ArrowRight")stepProfile(1);
 });
 function routeHash(){
@@ -809,15 +821,15 @@ $("meAvDel").onclick=async()=>{
 };
 
 /* ---------- 後台 ---------- */
-let inv=[],dImgs=[];
-const openAd=()=>{$("adMask").classList.add("on");if(!$("dDate").value)$("dDate").value=today();fillPick();renderInv();renderImgs()};
+let inv=[];
+const openAd=()=>{$("adMask").classList.add("on");if(!$("dDate").value)$("dDate").value=today();fillPick();renderInv();IMG_D.render()};
 $("adminBtn").onclick=openAd;
 $("adClose").onclick=()=>$("adMask").classList.remove("on");
 $("adMask").addEventListener("click",e=>{if(e.target.id==="adMask")$("adMask").classList.remove("on")});
 $("adTabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   [...$("adTabs").children].forEach(x=>x.classList.toggle("on",x===b));
-  ["deed","deedList","wl","data"].forEach(t=>$("tab-"+t).classList.toggle("hide",t!==b.dataset.t));
-  if(b.dataset.t==="wl")loadWL(); if(b.dataset.t==="deedList")renderDeedAdmin();
+  ["deed","wl","data"].forEach(t=>$("tab-"+t).classList.toggle("hide",t!==b.dataset.t));
+  if(b.dataset.t==="wl")loadWL();
 });
 function fillPick(){$("dPick").innerHTML=CHARS.map(c=>`<option value="${c.i}">#${pad(c.i)} ${esc(c.t)}</option>`).join("")}
 function renderInv(){
@@ -843,38 +855,19 @@ const invTxt=a=>(a||[]).map(x=>esc(byI(x.charId)?.t||x.charId)+"・"+esc(x.role)
 const deedSummary=d=>`<div class="deed" style="margin:0"><div class="meta"><span class="date">${esc(d.eventDate||d.date||"")}</span><span class="vis ${d.visibility}">${visTxt(d.visibility)}</span></div>
   <h5>${esc(d.title||"（無標題）")}</h5><div class="hint">參與：${invTxt(d.involved)}${(d.images||[]).length?`　配圖：${d.images.length} 張`:""}</div></div>`;
 
-/* 新增／編輯 */
-let editId=null,editPrevVis=null;
+/* 新增瓜條（編輯改由瓜條上的 ⚙ 彈窗處理） */
 function resetForm(){
-  editId=null;editPrevVis=null;$("dTitle").value="";$("dText").value="";$("dDate").value=today();$("dVis").value="public";inv=[];renderInv();dImgs=[];renderImgs();
-  $("dEditBar").classList.add("hide");$("dCancel").classList.add("hide");$("dSave").textContent="發布瓜條";
+  $("dTitle").value="";$("dText").value="";$("dDate").value=today();$("dVis").value="public";inv=[];renderInv();IMG_D.reset([]);
 }
-function startEdit(d){
-  editId=d.id;editPrevVis=d.visibility;$("dTitle").value=d.title||"";$("dText").value=d.text||"";$("dDate").value=deedDate(d)||today();
-  $("dVis").value=d.visibility;inv=(d.involved||[]).map(x=>({charId:x.charId,role:x.role}));renderInv();dImgs=(d.images||[]).slice();renderImgs();
-  $("dEditName").textContent=d.title||"（無標題）";$("dEditBar").classList.remove("hide");$("dCancel").classList.remove("hide");
-  $("dSave").textContent="儲存修改";
-  document.querySelector('#adTabs [data-t="deed"]').click();
-}
-$("dCancel").onclick=resetForm;
 $("dSave").onclick=async()=>{
   const title=$("dTitle").value.trim(); if(!title)return toast("請輸入標題");
   const text=$("dText").value.trim(); if(!text)return toast("請輸入內容"); if(!inv.length)return toast("請至少加入一位同學");
-  const data={title,text,eventDate:$("dDate").value||today(),visibility:$("dVis").value,involved:inv.map(x=>({charId:x.charId,role:x.role})),involvedIds:inv.map(x=>x.charId),images:dImgs.slice()};
-  const warn=(data.visibility==="public"?`<p class="lock">此瓜條為「公開」，未登入的人也看得到。</p>`:"")
-    +(editId&&editPrevVis==="public"&&data.visibility==="member"?`<p class="lock">改為會員限定後，這則瓜條下原本「公開」的留言也會一併改為會員限定。</p>`:"");
-  const ok=await ask(editId?"確認儲存修改？":"確認發布瓜條？",deedSummary(data)+warn,editId?"儲存修改":"發布");
-  if(!ok)return;
+  const data={title,text,eventDate:$("dDate").value||today(),visibility:$("dVis").value,involved:inv.map(x=>({charId:x.charId,role:x.role})),involvedIds:inv.map(x=>x.charId),images:IMG_D.list.slice()};
+  const warn=data.visibility==="public"?`<p class="lock">此瓜條為「公開」，未登入的人也看得到。</p>`:"";
+  if(!await ask("確認發布瓜條？",deedSummary(data)+warn,"發布"))return;
   try{
-    if(editId){
-      await setDoc(doc(db,"deeds",editId),{...data,updatedAt:serverTimestamp(),updatedBy:S.user.email.toLowerCase()},{merge:true});
-      if(editPrevVis==="public"&&data.visibility==="member")await downgradeComments(editId);
-      toast("已儲存修改");
-    }else{
-      await addDoc(collection(db,"deeds"),{...data,createdAt:serverTimestamp(),createdBy:S.user.email.toLowerCase(),createdByUid:S.uid});
-      toast("已發布");
-    }
-    resetForm();await loadDeeds();
+    await addDoc(collection(db,"deeds"),{...data,createdAt:serverTimestamp(),createdBy:S.user.email.toLowerCase(),createdByUid:S.uid});
+    toast("已發布");resetForm();await loadDeeds();
   }catch(e){toast("失敗："+(e.code||e.message))}
 };
 
@@ -882,64 +875,15 @@ async function downgradeComments(deedId){
   const s=await getDocs(query(collection(db,"comments"),where("deedId","==",deedId),where("visibility","==","public")));
   for(let i=0;i<s.docs.length;i+=400){const b=writeBatch(db);s.docs.slice(i,i+400).forEach(x=>b.update(doc(db,"comments",x.id),{visibility:"member"}));await b.commit()}
 }
-/* 瓜條管理 */
-let ADM=[];
-async function loadAllDeedsAdmin(){
-  const o=[];
-  for(const v of ["public","member"]){
-    const s=await getDocs(query(collection(db,"deeds"),where("visibility","==",v)));
-    s.forEach(d=>o.push({id:d.id,...d.data()}));
+/* 刪除瓜條（由 ⚙ 彈窗呼叫） */
+async function removeDeed(d){
+  if(!await ask("確定刪除這則瓜條？",deedSummary({...d,date:deedDate(d)})+`<p class="lock">刪除後無法復原，該瓜條的留言與按讚也會一併刪除。</p>`,"刪除"))return false;
+  for(const col of ["comments","likes"]){
+    const s=await getDocs(query(collection(db,col),where("deedId","==",d.id)));
+    if(!s.empty){const b=writeBatch(db);s.docs.forEach(x=>b.delete(x.ref||doc(db,col,x.id)));await b.commit()}
   }
-  return o;
+  await deleteDoc(doc(db,"deeds",d.id));toast("已刪除（含該瓜條的留言與按讚）");return true;
 }
-const newest=(a,b)=>deedDate(b).localeCompare(deedDate(a))||(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0);
-async function renderDeedAdmin(refetch=true){
-  const box=$("deedAdmin");
-  if(refetch){
-    box.innerHTML="載入中…";
-    try{ADM=await loadAllDeedsAdmin()}catch(e){box.textContent="讀取失敗："+e.code;return}
-  }
-  const q=$("daQ").value.trim().toLowerCase(),v=$("daVis").value;
-  const list=ADM.filter(d=>{
-    if(v&&d.visibility!==v)return false;
-    if(!q)return true;
-    const hay=((d.title||"")+" "+(d.text||"")+" "+deedDate(d)+" "+(d.involved||[]).map(x=>(byI(x.charId)?.t||"")+" "+x.role).join(" ")).toLowerCase();
-    return hay.includes(q);
-  }).sort(newest);
-  $("daCount").textContent=`共 ${ADM.length} 則，符合 ${list.length} 則（最新在前）`;
-  box.innerHTML=list.map(d=>`<div class="deed"><div class="meta">
-      <span class="date">${esc(deedDate(d)||"未註明日期")}</span>
-      <span class="vis ${d.visibility}">${visTxt(d.visibility)}</span>
-      ${(d.involved||[]).map(x=>`<span class="b">${esc(byI(x.charId)?.t||x.charId)}・${esc(x.role)}</span>`).join("")}</div>
-      ${d.title?`<h5>${esc(d.title)}</h5>`:""}<p>${esc(d.text)}</p>${imgsHtml(d)}
-      <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn sm cy" data-ed="${d.id}">編輯</button>
-        <button class="btn sm" data-tg="${d.id}">切換為${d.visibility==="public"?"會員限定":"公開"}</button>
-        <button class="btn sm pk" data-del="${d.id}">刪除</button></div></div>`).join("")||`<div class="hint">沒有符合的瓜條</div>`;
-}
-$("daQ").addEventListener("input",()=>renderDeedAdmin(false));
-$("daVis").addEventListener("change",()=>renderDeedAdmin(false));
-$("deedAdmin").addEventListener("click",async e=>{
-  const t=e.target.dataset;
-  const d=ADM.find(x=>x.id===(t.ed||t.del||t.tg)); if(!d)return;
-  try{
-    if(t.ed){startEdit(d);return}
-    if(t.del){
-      if(!await ask("確定刪除這則瓜條？",deedSummary({...d,date:deedDate(d)})+`<p class="lock">刪除後無法復原，該瓜條的留言與按讚也會一併刪除。</p>`,"刪除"))return;
-      for(const col of ["comments","likes"]){
-        const s=await getDocs(query(collection(db,col),where("deedId","==",d.id)));
-        if(!s.empty){const b=writeBatch(db);s.docs.forEach(x=>b.delete(x.ref||doc(db,col,x.id)));await b.commit()}
-      }
-      await deleteDoc(doc(db,"deeds",d.id));toast("已刪除（含該瓜條的留言與按讚）");
-    }else if(t.tg){
-      const nv=d.visibility==="public"?"member":"public";
-      if(!await ask("確認變更可見度？",deedSummary({...d,date:deedDate(d)})+`<p>${visTxt(d.visibility)} → <b>${visTxt(nv)}</b></p>`+(nv==="public"?`<p class="lock">改為公開後，未登入的人也看得到。</p>`:`<p class="lock">原本「公開」的留言也會一併改為會員限定。</p>`),"確認變更"))return;
-      await setDoc(doc(db,"deeds",d.id),{visibility:nv,updatedAt:serverTimestamp(),updatedBy:S.user.email.toLowerCase()},{merge:true});
-      if(nv==="member")await downgradeComments(d.id);toast("已更新");
-    }else return;
-    await renderDeedAdmin();await loadDeeds();
-  }catch(err){toast("失敗："+(err.code||err.message))}
-});
 async function loadWL(){
   const b=$("wBody");b.innerHTML="<tr><td colspan=4>載入中…</td></tr>";
   try{const s=await getDocs(collection(db,"allowed_emails"));
@@ -972,11 +916,6 @@ function imgsHtml(d){
   const a=(d.images||[]).map(safeAv).filter(Boolean);
   return a.length?`<div class="thumbs">${a.map(u=>`<div class="th"><img src="${esc(u)}" alt="瓜條配圖"></div>`).join("")}</div>`:"";
 }
-function renderImgs(){
-  $("dImgBox").innerHTML=dImgs.map((u,k)=>`<div class="th"><img src="${esc(u)}" alt=""><button class="btn sm" type="button" data-imgrm="${k}">✕</button></div>`).join("");
-  const kb=Math.round(dImgs.reduce((n,u)=>n+u.length,0)/1024);
-  $("dImgHint").textContent=dImgs.length?`已選 ${dImgs.length}/${MAX_IMGS} 張（約 ${kb} KB）`:`尚未選擇圖片`;
-}
 function compressImage(file,maxDim=900,maxLen=110000){
   return new Promise((res,rej)=>{
     const img=new Image(),url=URL.createObjectURL(file);
@@ -996,20 +935,75 @@ function compressImage(file,maxDim=900,maxLen=110000){
     img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("bad"))};img.src=url;
   });
 }
-$("dImgPick").onclick=()=>$("dImgFile").click();
-$("dImgFile").addEventListener("change",async e=>{
-  const files=[...e.target.files];e.target.value="";if(!files.length)return;
-  for(const f of files){
-    if(dImgs.length>=MAX_IMGS){toast(`最多 ${MAX_IMGS} 張`);break}
-    if(!/^image\//.test(f.type)){toast("請選擇圖片檔");continue}
-    try{
-      const u=await compressImage(f);
-      if(dImgs.reduce((n,x)=>n+x.length,0)+u.length>MAX_TOTAL){toast("圖片總大小太大，請減少張數");break}
-      dImgs.push(u);renderImgs();
-    }catch(err){toast("無法處理這張圖片（HEIC 等格式請先轉成 JPG/PNG）")}
+function imgField(pickId,fileId,boxId,hintId){
+  const f={list:[],
+    render(){
+      $(boxId).innerHTML=f.list.map((u,k)=>`<div class="th"><img src="${esc(u)}" alt=""><button class="btn sm" type="button" data-imgrm="${k}">✕</button></div>`).join("");
+      const kb=Math.round(f.list.reduce((n,u)=>n+u.length,0)/1024);
+      $(hintId).textContent=f.list.length?`已選 ${f.list.length}/${MAX_IMGS} 張（約 ${kb} KB）`:`尚未選擇圖片`;
+    },
+    reset(a){f.list=(a||[]).slice();f.render()}};
+  $(pickId).onclick=()=>$(fileId).click();
+  $(fileId).addEventListener("change",async e=>{
+    const files=[...e.target.files];e.target.value="";if(!files.length)return;
+    for(const file of files){
+      if(f.list.length>=MAX_IMGS){toast(`最多 ${MAX_IMGS} 張`);break}
+      if(!/^image\//.test(file.type)){toast("請選擇圖片檔");continue}
+      try{
+        const u=await compressImage(file);
+        if(f.list.reduce((n,x)=>n+x.length,0)+u.length>MAX_TOTAL){toast("圖片總大小太大，請減少張數");break}
+        f.list.push(u);f.render();
+      }catch(err){toast("無法處理這張圖片（HEIC 等格式請先轉成 JPG/PNG）")}
+    }
+  });
+  $(boxId).addEventListener("click",e=>{const k=e.target.dataset.imgrm;if(k!=null){f.list.splice(+k,1);f.render()}});
+  return f;
+}
+const IMG_D=imgField("dImgPick","dImgFile","dImgBox","dImgHint");
+const IMG_E=imgField("ePick","eFile","eBox","eHint");
+
+/* ---------- 瓜條 ⚙ 編輯彈窗（僅管理員） ---------- */
+const gearHtml=d=>isAdmin()?`<button class="btn sm" style="margin-left:auto;padding:0 8px" data-gear="${d.id}" title="編輯瓜條">⚙</button>`:"";
+let EDIT=null,einv=[];
+function renderEInv(){
+  $("eInv").innerHTML=einv.map((x,k)=>`<div class="it"><b>${esc(byI(x.charId)?.t)}</b>
+    <select data-k="${k}">${ROLES.map(r=>`<option ${r===x.role?"selected":""}>${r}</option>`).join("")}</select>
+    <button class="btn sm" type="button" data-rm="${k}">✕</button></div>`).join("")||`<span class="hint">尚未加入同學</span>`;
+}
+$("eAddC").onclick=()=>{const id=+$("ePickC").value;if(!einv.some(x=>x.charId===id))einv.push({charId:id,role:ROLES[0]});renderEInv()};
+$("eInv").addEventListener("change",e=>{if(e.target.dataset.k!=null)einv[+e.target.dataset.k].role=e.target.value});
+$("eInv").addEventListener("click",e=>{const r=e.target.dataset.rm;if(r!=null){einv.splice(+r,1);renderEInv()}});
+function openEdit(id){
+  const d=S.deeds.find(x=>x.id===id); if(!d||!isAdmin())return;
+  EDIT=d;$("eTitle").value=d.title||"";$("eText").value=d.text||"";$("eVis").value=d.visibility;IMG_E.reset(d.images);
+  $("eDate").value=deedDate(d)||today();
+  $("ePickC").innerHTML=CHARS.map(c=>`<option value="${c.i}">#${pad(c.i)} ${esc(c.t)}</option>`).join("");
+  einv=(d.involved||[]).map(x=>({charId:x.charId,role:x.role}));renderEInv();
+  $("edMask").classList.add("on");
+}
+const closeEdit=()=>{EDIT=null;$("edMask").classList.remove("on")};
+$("edClose").onclick=$("eNo").onclick=closeEdit;
+$("eSave").onclick=async()=>{
+  const d=EDIT; if(!d)return;
+  const title=$("eTitle").value.trim(); if(!title)return toast("請輸入標題");
+  const text=$("eText").value.trim(); if(!text)return toast("請輸入內容");
+  if(!einv.length)return toast("請至少加入一位同學");
+  const vis=$("eVis").value, data={title,text,visibility:vis,eventDate:$("eDate").value||today(),involved:einv.map(x=>({charId:x.charId,role:x.role})),involvedIds:einv.map(x=>x.charId),images:IMG_E.list.slice()};
+  if(vis!==d.visibility){
+    const warn=vis==="public"?`<p class="lock">改為公開後，未登入的人也看得到。</p>`:`<p class="lock">改為會員限定後，這則瓜條下原本「公開」的留言也會一併改為會員限定。</p>`;
+    if(!await ask("確認變更可見度？",deedSummary({...d,...data})+`<p>${visTxt(d.visibility)} → <b>${visTxt(vis)}</b></p>`+warn,"確認儲存"))return;
   }
-});
-$("dImgBox").addEventListener("click",e=>{const k=e.target.dataset.imgrm;if(k!=null){dImgs.splice(+k,1);renderImgs()}});
+  try{
+    await setDoc(doc(db,"deeds",d.id),{...data,updatedAt:serverTimestamp(),updatedBy:S.user.email.toLowerCase()},{merge:true});
+    if(d.visibility==="public"&&vis==="member")await downgradeComments(d.id);
+    toast("已儲存修改");closeEdit();await loadDeeds();await loadSocial();
+  }catch(e){toast("失敗："+(e.code||e.message))}
+};
+$("eDel").onclick=async()=>{
+  const d=EDIT; if(!d)return;
+  try{if(await removeDeed(d)){closeEdit();await loadDeeds();await loadSocial()}}
+  catch(e){toast("失敗："+(e.code||e.message))}
+};
 /* 點縮圖放大 */
 document.addEventListener("click",e=>{
   const im=e.target.closest(".thumbs img"); if(!im)return;
